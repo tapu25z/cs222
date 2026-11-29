@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+.venv/
+.venv-paper/
+data/paper/
+paper_runs/
+venv/
+
+results*.json
+result*.json
+*_results.json
+results/*
+!results/.gitkeep
+*.tmp
