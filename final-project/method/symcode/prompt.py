@@ -49,15 +49,14 @@ def build_retry_messages(
     verification_status: str = "fail",
     verification_feedback: Optional[str] = None,
 ) -> List[Dict[str, str]]:
-    from ..prompts import build_symplanner_debug_messages
+    from ..prompts import build_retry_prompt_messages
 
-    return build_symplanner_debug_messages(
+    return build_retry_prompt_messages(
         question=question,
-        bad_code=prev_code,
+        prev_code=prev_code,
         execution_status=execution_status,
         error_tb=error_tb,
         candidate_answer=candidate_answer,
         verification_status=verification_status,
         verification_feedback=verification_feedback,
-        structured_output=False,
     )

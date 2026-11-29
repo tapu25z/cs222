@@ -129,119 +129,11 @@ def extract_python_code(text: str) -> str:
     return text.strip()
 
 
-def extract_symplanner_code(text: str) -> str:
-    """
-    Trích xuất và làm sạch mã nguồn Python dựa trên AST cho phương pháp SymPlanner (Divide-and-Plan).
-    1. Trích xuất code thô bằng regex ```python ... ```.
-    2. Thử ast.parse(candidate_code), nếu thành công trả về ngay.
-    3. Nếu SyntaxError: Loại bỏ các dòng bắt đầu bằng Markdown headers (# Stage, ###, *),
-       dòng tiêu đề hoặc văn bản rò rỉ từ Stage 1 (DIVIDE) / Stage 2 (PLAN).
-    4. Thử ast.parse lại. Nếu vẫn lỗi, fallback về các dòng chứa từ khóa Python hợp lệ.
-    """
-    if not text or not isinstance(text, str):
-        return ""
-
-    # 1. Trích xuất code thô bằng regex
-    pattern = r"```(?:python|py)?\s*(.*?)\s*```"
-    matches = re.findall(pattern, text, flags=re.DOTALL | re.IGNORECASE)
-    if matches:
-        candidate_code = ""
-        for m in reversed(matches):
-            c_str = m.strip()
-            if any(k in c_str for k in ["sympy", "sp.", "print(", "solve(", "symbols("]):
-                candidate_code = c_str
-                break
-        if not candidate_code:
-            candidate_code = matches[-1].strip()
-    else:
-        candidate_code = text.strip()
-
-    if not candidate_code:
-        return ""
-
-    # 2. Thử ast.parse trực tiếp
-    try:
-        ast.parse(candidate_code)
-        return candidate_code
-    except SyntaxError:
-        pass
-
-    # 3. Làm sạch mạnh tay (Aggressive Sanitization)
-    lines = candidate_code.split("\n")
-    cleaned_lines = []
-    
-    # Regex nhận diện tiêu đề Markdown (# Stage, ###, *, Step) và công thức LaTeX (\[, \])
-    md_header_or_stage_pattern = re.compile(
-        r"^(?:\s*[*+-]\s+|#{1,6}\s*Stage|#{1,6}\s*Phase|#{1,6}\s+|Step\s*\d+\s*:|\\\[|\\\]|\$\$|\\\(|\\\))",
-        re.IGNORECASE
-    )
-
-    for line in lines:
-        stripped = line.strip()
-        if not stripped:
-            cleaned_lines.append(line)
-            continue
-        
-        # Loại bỏ các dòng bắt đầu bằng Markdown headers hoặc rò rỉ Stage 1/2
-        if md_header_or_stage_pattern.match(stripped):
-            continue
-        if stripped.startswith(("\\[", "\\]", "$$", "\\(", "\\)")) or stripped.endswith(("\\]", "$$", "\\)")):
-            continue
-        if re.match(r"^(?:Stage\s*\d+|Phase\s*\d+|DIVIDE|PLAN|EXECUTE|Target\s*Unknown|Given\s*Quantities|Domain\s*Constraints)\s*:", stripped, re.IGNORECASE):
-            continue
-        if stripped in ["{", "}", "```", "```json", "```python"]:
-            continue
-
-        cleaned_lines.append(line)
-
-    cleaned_code = "\n".join(cleaned_lines).strip()
-    
-    # 4. Thử ast.parse lại
-    try:
-        ast.parse(cleaned_code)
-        return cleaned_code
-    except SyntaxError:
-        pass
-
-    # 5. Fallback: Lọc các dòng chứa từ khóa / cấu trúc Python hợp lệ
-    python_keywords = {
-        "import ", "from ", "def ", "return ", "if ", "elif ", "else:",
-        "for ", "while ", "try:", "except", "with ", "class ", "print(",
-        "sp.", "sympy", " = ", "+=", "-=", "*=", "/=", "=="
-    }
-    fallback_lines = [
-        l for l in cleaned_lines 
-        if any(kw in l for kw in python_keywords) or l.strip().startswith("#")
-    ]
-    fallback_code = "\n".join(fallback_lines).strip()
-
-    try:
-        if fallback_code:
-            ast.parse(fallback_code)
-            return fallback_code
-    except SyntaxError:
-        pass
-
-    return cleaned_code or candidate_code
-def extract_gsm8k_ground_truth(answer_str: str) -> str:
-    """
-    Trích xuất đáp án chuẩn (ground truth) của GSM8K nằm sau ký hiệu '####'.
-    """
-    if not answer_str or not isinstance(answer_str, str):
-        return ""
-
-    if "####" in answer_str:
-        gt = answer_str.split("####")[-1].strip()
-    else:
-        gt = answer_str.strip()
-        
-    gt = gt.replace(",", "").replace("$", "").replace("%", "").strip()
-    return gt
 
 
 def extract_ground_truth(item_or_answer: Any) -> str:
     """
-    Bộ trích xuất đáp án chuẩn thống nhất cho GSM8K và MATH-500.
+    Extract the reference answer from a MATH-500 record or answer string.
     """
     if isinstance(item_or_answer, dict):
         if item_or_answer.get("answer"):
@@ -253,9 +145,6 @@ def extract_ground_truth(item_or_answer: Any) -> str:
     else:
         ans = str(item_or_answer) if item_or_answer is not None else ""
 
-    if "####" in ans:
-        return extract_gsm8k_ground_truth(ans)
-    
     boxed = extract_boxed_content(ans)
     if boxed is not None:
         return boxed.strip()

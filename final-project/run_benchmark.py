@@ -1,7 +1,4 @@
-"""
-Script thuc thi Benchmark danh gia nang luc suy luan toan hoc (Direct, CoT, SymCode).
-Ho tro chay truc tiep qua Command Line Interface (CLI) voi day du cac tuy chon tham so.
-"""
+"""Run the MATH-500 benchmark with Direct, Chain-of-Thought, and SymCode."""
 
 import os
 import sys
@@ -18,19 +15,7 @@ from method import (
 )
 from method.direct import evaluate as evaluate_direct
 from method.cot import evaluate as evaluate_cot
-from method.pal import evaluate as evaluate_pal
-from method.pot import evaluate as evaluate_pot
-from method.plancode import evaluate as evaluate_plancode
 from method.symcode import evaluate as evaluate_symcode
-from method.symplanner import evaluate as evaluate_symplanner
-
-
-SYMPLANNER_ABLATION_METHODS = {
-    "SymPlanner": "full",
-    "SymPlannerExtractOnly": "extract_only",
-    "SymPlannerPlanOnly": "plan_only",
-    "SymPlannerNoModules": "none",
-}
 
 
 MODEL_PRESETS = {
@@ -71,14 +56,14 @@ MODEL_PRESETS = {
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="LLM Reasoning Benchmark Suite (Direct, CoT, SymCode, SymPlanner)"
+        description="MATH-500 benchmark: Direct, CoT, and SymCode"
     )
     parser.add_argument(
         "--dataset",
         type=str,
         default="math500",
-        choices=["math500", "gsm8k"],
-        help="Tap du lieu benchmark: 'math500' hoac 'gsm8k'."
+        choices=["math500"],
+        help="MATH-500 test set."
     )
     parser.add_argument(
         "--dataset-path",
@@ -89,20 +74,9 @@ def parse_args():
     parser.add_argument(
         "--methods",
         nargs="+",
-        default=["PaL", "PoT", "PlanCode", "SymCode", "SymPlanner"],
-        choices=[
-            "Direct",
-            "CoT",
-            "PaL",
-            "PoT",
-            "PlanCode",
-            "SymCode",
-            "SymPlanner",
-            "SymPlannerExtractOnly",
-            "SymPlannerPlanOnly",
-            "SymPlannerNoModules",
-        ],
-        help="Danh sach cac phuong phap can danh gia."
+        default=["Direct", "CoT", "SymCode"],
+        choices=["Direct", "CoT", "SymCode"],
+        help="Methods to evaluate."
     )
     parser.add_argument(
         "--num-samples",
@@ -164,13 +138,7 @@ def parse_args():
         "--max-retries",
         type=int,
         default=2,
-        help="So lan thu lai toi da cho vong lap tu sua loi SymCode va SymPlanner."
-    )
-    parser.add_argument(
-        "--baseline-retries",
-        type=int,
-        default=0,
-        help="So lan thu lai cho cac baseline 1-pass (PaL, PoT, PlanCode). Mac dinh la 0."
+        help="Maximum code-repair attempts for SymCode."
     )
     parser.add_argument(
         "--timeout",
@@ -223,10 +191,8 @@ def parse_args():
         action="store_false",
         help="Tat thinking trong chat template neu model/tokenizer ho tro."
     )
-    parser.add_argument("--extract-max-tokens", type=int, default=384)
-    parser.add_argument("--plan-max-tokens", type=int, default=768)
     args = parser.parse_args()
-    for key in ("extract_max_tokens", "plan_max_tokens", "max_new_tokens", "max_input_tokens"):
+    for key in ("max_new_tokens", "max_input_tokens"):
         if getattr(args, key) <= 0:
             parser.error(f"--{key.replace('_', '-')} must be positive")
     return args
@@ -392,31 +358,10 @@ def _run_single_method(
         return evaluate_cot(
             [item], llm, checkpoint_file=output_file, save_every=1, verbose=False
         )
-    if method == "PaL":
-        return evaluate_pal(
-            [item], llm, timeout=args.timeout, max_retries=args.baseline_retries,
-            checkpoint_file=output_file, save_every=1, verbose=False
-        )
-    if method == "PoT":
-        return evaluate_pot(
-            [item], llm, timeout=args.timeout, max_retries=args.baseline_retries,
-            checkpoint_file=output_file, save_every=1, verbose=False
-        )
-    if method == "PlanCode":
-        return evaluate_plancode(
-            [item], llm, timeout=args.timeout, max_retries=args.baseline_retries,
-            checkpoint_file=output_file, save_every=1, verbose=False
-        )
     if method == "SymCode":
         return evaluate_symcode(
             [item], llm, timeout=args.timeout, max_retries=args.max_retries,
             checkpoint_file=output_file, save_every=1, verbose=False
-        )
-    if method in SYMPLANNER_ABLATION_METHODS:
-        return evaluate_symplanner(
-            [item], llm, timeout=args.timeout, max_retries=args.max_retries,
-            checkpoint_file=output_file, save_every=1, verbose=False,
-            ablation=SYMPLANNER_ABLATION_METHODS[method], method_name=method
         )
     raise ValueError(f"Phuong phap khong hop le: {method}")
 
@@ -475,10 +420,7 @@ def main():
     if args.dataset_path:
         dataset_path = args.dataset_path
     else:
-        if args.dataset == "math500":
-            dataset_path = os.path.join(os.path.dirname(__file__), "data", "math500", "test.jsonl")
-        else:
-            dataset_path = os.path.join(os.path.dirname(__file__), "data", "gsm8k", "test.jsonl")
+        dataset_path = os.path.join(os.path.dirname(__file__), "data", "math500", "test.jsonl")
 
     # Xac dinh duong dan file output
     if args.output_file:
@@ -492,9 +434,7 @@ def main():
         output_file = os.path.join("results", f"{args.dataset}{lvl_str}{tail_str}_results.json")
 
     config = {
-        "pipeline_version": "symplan-v3-output",
-        "extract_max_tokens": args.extract_max_tokens,
-        "plan_max_tokens": args.plan_max_tokens,
+        "pipeline_version": "symcode-math500-v1",
         "model_id": args.model_id,
         "load_in_4bit": args.load_in_4bit,
         "max_new_tokens": args.max_new_tokens,
@@ -510,7 +450,6 @@ def main():
         "methods_to_run": args.methods,
         "code_exec_timeout": args.timeout,
         "max_symcode_retries": args.max_retries,
-        "baseline_retries": args.baseline_retries,
         "output_file": output_file,
         "save_every": args.save_every,
         "run_order": args.run_order
@@ -558,8 +497,6 @@ def main():
         temperature=args.temperature,
         max_input_tokens=args.max_input_tokens,
         default_enable_thinking=args.default_enable_thinking,
-        extract_max_tokens=args.extract_max_tokens,
-        plan_max_tokens=args.plan_max_tokens,
     )
 
     if args.run_order == "by-problem":
@@ -576,27 +513,9 @@ def main():
                 benchmark_data["results"]["CoT"] = evaluate_cot(
                     dataset, llm, checkpoint_file=output_file, save_every=args.save_every
                 )
-            elif method == "PaL":
-                benchmark_data["results"]["PaL"] = evaluate_pal(
-                    dataset, llm, timeout=args.timeout, max_retries=args.baseline_retries, checkpoint_file=output_file, save_every=args.save_every
-                )
-            elif method == "PoT":
-                benchmark_data["results"]["PoT"] = evaluate_pot(
-                    dataset, llm, timeout=args.timeout, max_retries=args.baseline_retries, checkpoint_file=output_file, save_every=args.save_every
-                )
-            elif method == "PlanCode":
-                benchmark_data["results"]["PlanCode"] = evaluate_plancode(
-                    dataset, llm, timeout=args.timeout, max_retries=args.baseline_retries, checkpoint_file=output_file, save_every=args.save_every
-                )
             elif method == "SymCode":
                 benchmark_data["results"]["SymCode"] = evaluate_symcode(
                     dataset, llm, timeout=args.timeout, max_retries=args.max_retries, checkpoint_file=output_file, save_every=args.save_every
-                )
-            elif method in SYMPLANNER_ABLATION_METHODS:
-                benchmark_data["results"][method] = evaluate_symplanner(
-                    dataset, llm, timeout=args.timeout, max_retries=args.max_retries,
-                    checkpoint_file=output_file, save_every=args.save_every,
-                    ablation=SYMPLANNER_ABLATION_METHODS[method], method_name=method
                 )
             live_accuracy = _refresh_live_accuracy(benchmark_data)
             _write_json_atomic(benchmark_data, output_file)

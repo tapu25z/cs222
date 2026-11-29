@@ -1,7 +1,4 @@
-"""
-Module đánh giá benchmark, nạp tập dữ liệu, tính toán các chỉ số đa chiều và lưu kết quả JSON.
-Bao gồm phân rã Subject x Difficulty, vòng lặp tự sửa lỗi SymCode và cơ chế tự động lưu/tiếp tục phiên (Auto-Resume).
-"""
+"""MATH-500 evaluation, checkpointing, metrics, and bounded SymCode repair."""
 
 import os
 import gc
@@ -24,26 +21,16 @@ except ImportError:
 from .prompts import (
     build_prompt_messages,
     build_retry_prompt_messages,
-    build_symplanner_retry_prompt_messages,
-    build_planner_messages,
-    build_planner_review_messages,
-    get_subject_specific_rules,
-    clean_planner_note,
-    build_symplanner_codegen_messages,
-    build_symplanner_debug_messages
 )
 from .extractor import (
     extract_boxed_content,
     extract_answer_fallback,
     extract_python_code,
-    extract_symplanner_code,
     extract_ground_truth,
     check_exact_match
 )
 from .sandbox import execute_code_safely
 from .verifier import verify_candidate_answer
-from .static_lint import lint_sympy_code
-from .target_contract import infer_target_spec, parse_planner_contract, format_answer_for_contract
 
 try:
     from .model import LLMRunner
@@ -51,78 +38,14 @@ except ImportError:
     LLMRunner = Any
 
 
-def _verification_rank(status: str) -> int:
-    return {"pass": 2, "unknown": 1, "fail": 0}.get(str(status), -1)
 
 
-def _should_retry_symplanner(execution_status: str, candidate: Any, verification_status: str, feedback: Any) -> bool:
-    if execution_status != "success" or candidate is None:
-        return True
-    feedback_text = str(feedback or "").lower()
-    actionable_tokens = (
-        "invalid token",
-        "unresolved free symbol",
-        "target requires",
-        "target must remain symbolic",
-        "base notation",
-        "coordinate tuple",
-        "non-negative count",
-        "integer count",
-        "probability must",
-        "undefined or infinite",
-        "empty candidate",
-        "did not print",
-        "no candidate",
-        "placeholder variable",
-        "no-adjacency",
-        "selectable groups",
-        "three for",
-        "spectral norm",
-        "log product rules",
-        "functional equation",
-        "special-function sum",
-        "smallest qualifying cube",
-        "complex rotation",
-        "end-of-year deposits",
-        "modular remainder",
-        "trig power identity",
-        "reassigned",
-        "explicit coordinates",
-        "quotient polynomial",
-        "multiplier itself",
-        "gap method",
-        "polynomial factor constraints",
-        "python's 0o prefix",
-    )
-    if verification_status == "fail":
-        return any(token in feedback_text for token in actionable_tokens)
-    # Generic unknown means the verifier cannot prove the answer without ground
-    # truth. Retrying those cases usually burns tokens and can damage a good
-    # candidate, so retry only concrete output-contract issues.
-    return verification_status == "unknown" and any(token in feedback_text for token in ("target requires", "base notation", "coordinate tuple"))
 
 
-def _with_static_diagnostics(feedback: Any, code: str, execution_status: str, candidate: Any, verification_status: str) -> Any:
-    findings = lint_sympy_code(code)
-    if not findings or (execution_status == "success" and candidate is not None and verification_status != "fail"):
-        return feedback
-    suffix = "Static diagnostics: " + "; ".join(findings)
-    return f"{feedback or 'No verifier feedback.'} {suffix}"
 
 
-def _candidate_is_present(value: Any) -> bool:
-    if value is None:
-        return False
-    return str(value).strip().lower() not in {"", "none", "null", "invalid", "undefined", "nan"}
 
 
-def _symplanner_record_rank(record: Dict[str, Any]) -> tuple[int, int, int, int]:
-    return (
-        _verification_rank(record.get("verification_status")),
-        int(record.get("execution_status") == "success"),
-        int(_candidate_is_present(record.get("candidate_answer"))),
-        int(record.get("attempt", 0)),
-    )
 
 
 def _translate_legacy_verification_feedback(feedback: Any) -> Any:
@@ -461,10 +384,10 @@ def evaluate_program_aided(
     checkpoint_file: Optional[str] = None,
     save_every: int = 5,
     verbose: bool = True,
-    mode: str = "pal",
+    mode: str = "symcode",
 ) -> List[Dict[str, Any]]:
     """
-    Thực thi đánh giá cho các phương pháp Program-Aided (PaL, PoT, PlanCode, SymCode).
+    Evaluate the SymCode program-aided method with bounded repair attempts.
     Hỗ trợ cả 1-pass (max_retries=0) và multi-turn repair (max_retries > 0).
     """
     ckpt = _load_existing_checkpoint(checkpoint_file, method_name)
@@ -603,70 +526,10 @@ def evaluate_program_aided(
     return results
 
 
-def evaluate_pal(
-    dataset: List[Dict[str, Any]],
-    llm: LLMRunner,
-    timeout: int = 15,
-    max_retries: int = 0,
-    checkpoint_file: Optional[str] = None,
-    save_every: int = 5,
-    verbose: bool = True,
-) -> List[Dict[str, Any]]:
-    return evaluate_program_aided(
-        "PaL",
-        dataset,
-        llm,
-        timeout=timeout,
-        max_retries=max_retries,
-        checkpoint_file=checkpoint_file,
-        save_every=save_every,
-        verbose=verbose,
-        mode="pal",
-    )
 
 
-def evaluate_pot(
-    dataset: List[Dict[str, Any]],
-    llm: LLMRunner,
-    timeout: int = 15,
-    max_retries: int = 0,
-    checkpoint_file: Optional[str] = None,
-    save_every: int = 5,
-    verbose: bool = True,
-) -> List[Dict[str, Any]]:
-    return evaluate_program_aided(
-        "PoT",
-        dataset,
-        llm,
-        timeout=timeout,
-        max_retries=max_retries,
-        checkpoint_file=checkpoint_file,
-        save_every=save_every,
-        verbose=verbose,
-        mode="pot",
-    )
 
 
-def evaluate_plancode(
-    dataset: List[Dict[str, Any]],
-    llm: LLMRunner,
-    timeout: int = 15,
-    max_retries: int = 0,
-    checkpoint_file: Optional[str] = None,
-    save_every: int = 5,
-    verbose: bool = True,
-) -> List[Dict[str, Any]]:
-    return evaluate_program_aided(
-        "PlanCode",
-        dataset,
-        llm,
-        timeout=timeout,
-        max_retries=max_retries,
-        checkpoint_file=checkpoint_file,
-        save_every=save_every,
-        verbose=verbose,
-        mode="plancode",
-    )
 
 
 def evaluate_symcode(
@@ -694,288 +557,6 @@ def evaluate_symcode(
     )
 
 
-def evaluate_symplanner(
-    dataset: List[Dict[str, Any]],
-    llm: LLMRunner,
-    timeout: int = 15,
-    max_retries: int = 2,
-    checkpoint_file: Optional[str] = None,
-    save_every: int = 5,
-    verbose: bool = True,
-    ablation: str = "full",
-    method_name: Optional[str] = None,
-) -> List[Dict[str, Any]]:
-    """
-    Thực thi SymPlanner đơn giản:
-    - Turn 1: Extract trạng thái toán học, không giải.
-    - Turn 2: Lập plan từ problem + extract, chưa in/tính đáp án cuối.
-    - Turn 3: Sinh SymPy code từ problem + extract + plan.
-    - Sau đó execute/retry giống SymCode.
-    """
-    ablation_configs = {
-        "full": (True, True, "SymPlanner"),
-        "extract_only": (True, False, "SymPlannerExtractOnly"),
-        "plan_only": (False, True, "SymPlannerPlanOnly"),
-        "none": (False, False, "SymPlannerNoModules"),
-    }
-    if ablation not in ablation_configs:
-        raise ValueError(f"Invalid SymPlanner ablation: {ablation}")
-    use_extract, use_plan, default_method_name = ablation_configs[ablation]
-    method_name = method_name or default_method_name
-    phase_desc = {
-        "full": "Extract -> Plan -> SymCode",
-        "extract_only": "Extract -> SymCode",
-        "plan_only": "Plan -> SymCode",
-        "none": "SymCode context only",
-    }[ablation]
-
-    ckpt = _load_existing_checkpoint(checkpoint_file, method_name)
-    results = ckpt["method_results"]
-    completed_problems = {r["problem"] for r in results}
-    dataset_questions = {item["question"] for item in dataset}
-    completed_in_dataset = len(completed_problems & dataset_questions)
-    
-    if verbose and completed_in_dataset:
-        print(f"[INFO] Tiep tuc phuong phap {method_name}: da hoan thanh {completed_in_dataset}/{len(dataset)} mau.")
-
-    if verbose:
-        print(f"\n==================== Bat dau danh gia Phuong phap: {method_name} ({phase_desc}, Retries: {max_retries}) ====================")
-    
-    new_evaluated = 0
-    for item in tqdm(dataset, desc=f"Danh gia {method_name}", disable=not verbose):
-        question = item["question"]
-        if question in completed_problems:
-            continue
-            
-        gt = extract_ground_truth(item.get("raw") or item["answer"])
-        
-        total_tokens = 0
-        attempt_history = []
-        raw_outputs = []
-        
-        extraction_note = ""
-        planner_note = ""
-        planner_meta = {}
-        planner_errors = []
-        context_blocks = []
-        extract_tokens = plan_tokens = 0
-
-        if use_extract:
-            extract_messages = build_prompt_messages("SymPlanner", question)
-            raw_extract, extract_tokens = llm.generate_chat(extract_messages, max_new_tokens_override=getattr(llm, "extract_max_tokens", 384), enable_thinking=False)
-            extraction_note = clean_planner_note(raw_extract)
-            total_tokens += extract_tokens
-            raw_outputs.append(f"### Turn 1 (Extract):\n{raw_extract}")
-            context_blocks.append(f"# EXTRACTED STATE\n{extraction_note}")
-
-        if use_plan:
-            planner_messages = build_planner_messages(question, extraction_note)
-            raw_plan, plan_tokens = llm.generate_chat(planner_messages, max_new_tokens_override=getattr(llm, "plan_max_tokens", 768), enable_thinking=False)
-            planner_note = clean_planner_note(raw_plan)
-            total_tokens += plan_tokens
-            raw_outputs.append(f"### Turn 2 (Plan):\n{raw_plan}")
-
-            planner_note_clean, planner_meta, planner_errors = parse_planner_contract(planner_note, question)
-            planner_note = planner_note_clean or planner_note
-            context_blocks.append(f"# PLAN\n{planner_note}")
-
-        symplanner_context = "\n\n".join(block for block in context_blocks if block.strip()).strip()
-
-        # -------------------------------------------------------------
-        # TURN 3: PURE CODEGEN PHASE (Sinh 100% Python/SymPy code)
-        # -------------------------------------------------------------
-        codegen_messages = build_symplanner_codegen_messages(
-            question,
-            symplanner_context,
-            subject=item.get("subject", "")
-        )
-        raw_code_output, code_tokens = llm.generate_chat(codegen_messages, enable_thinking=False)
-        total_tokens += code_tokens
-        raw_outputs.append(f"### Turn 3 (Codegen Initial):\n{raw_code_output}")
-        
-        extracted_code = extract_symplanner_code(raw_code_output)
-        exec_res = execute_code_safely(extracted_code, mode="symcode", timeout=timeout)
-        candidate_ans = exec_res.get("extracted_answer")
-        
-        if candidate_ans is not None and str(candidate_ans).strip().lower() in ["none", "null", "invalid", "undefined", "nan"]:
-            candidate_ans = None
-
-        if exec_res["status"] == "success" and candidate_ans is not None:
-            verif_status, verif_feedback = verify_candidate_answer(
-                question, candidate_ans, extracted_code, exec_res.get("stdout"), symplanner_context
-            )
-        else:
-            verif_status = "fail"
-            verif_feedback = exec_res.get("traceback") or "Code did not print a valid \\boxed{} result."
-        verif_feedback = _with_static_diagnostics(
-            verif_feedback, extracted_code, exec_res.get("status", "error"), candidate_ans, verif_status
-        )
-            
-        attempt_record = {
-            "attempt": 1,
-            "phase": "codegen",
-            "code": extracted_code,
-            "generated_tokens": code_tokens,
-            "execution_status": exec_res.get("status"),
-            "candidate_answer": candidate_ans,
-            "canonical_answer": exec_res.get("canonical_answer"),
-            "answer_type": exec_res.get("answer_type"),
-            "unit": exec_res.get("unit"),
-            "variables": exec_res.get("variables"),
-            "verification_status": verif_status,
-            "verification_feedback": verif_feedback,
-            "static_lint": lint_sympy_code(extracted_code),
-            "stdout": exec_res.get("stdout", ""),
-                "output_source": exec_res.get("output_source"),
-            "traceback": exec_res.get("traceback")
-        }
-        attempt_history.append(attempt_record)
-
-        attempt = 1
-        # -------------------------------------------------------------
-        # TARGETED DEBUG REPAIR LOOP (Giống SymCode)
-        # -------------------------------------------------------------
-        while attempt <= max_retries and _should_retry_symplanner(exec_res.get("status", "error"), candidate_ans, verif_status, verif_feedback):
-            attempt += 1
-            if sum(1 for record in attempt_history if record.get("code") == extracted_code) >= 2:
-                verif_feedback = f"{verif_feedback or 'No actionable diagnosis.'} Previous repair repeated the same code; produce a materially different implementation."
-            debug_messages = build_symplanner_debug_messages(
-                question=question,
-                bad_code=extracted_code,
-                execution_status=exec_res.get("status", "error"),
-                error_tb=exec_res.get("traceback"),
-                candidate_answer=candidate_ans,
-                verification_status=verif_status,
-                verification_feedback=verif_feedback,
-                planner_note=symplanner_context,
-                subject=item.get("subject", "")
-            )
-            raw_debug_output, dbg_tokens = llm.generate_chat(debug_messages, enable_thinking=False)
-            total_tokens += dbg_tokens
-            raw_outputs.append(f"### Turn 3 (Debug Retry {attempt}):\n{raw_debug_output}")
-            
-            extracted_code = extract_symplanner_code(raw_debug_output)
-            exec_res = execute_code_safely(extracted_code, mode="symcode", timeout=timeout)
-            candidate_ans = exec_res.get("extracted_answer")
-            
-            if candidate_ans is not None and str(candidate_ans).strip().lower() in ["none", "null", "invalid", "undefined", "nan"]:
-                candidate_ans = None
-
-            if exec_res["status"] == "success" and candidate_ans is not None:
-                verif_status, verif_feedback = verify_candidate_answer(
-                    question, candidate_ans, extracted_code, exec_res.get("stdout"), symplanner_context
-                )
-            else:
-                verif_status = "fail"
-                verif_feedback = exec_res.get("traceback") or "Repaired code did not print a \\boxed{} result."
-            verif_feedback = _with_static_diagnostics(
-                verif_feedback, extracted_code, exec_res.get("status", "error"), candidate_ans, verif_status
-            )
-                
-            retry_record = {
-                "attempt": attempt,
-                "phase": "debug_repair",
-                "code": extracted_code,
-                "generated_tokens": dbg_tokens,
-                "execution_status": exec_res.get("status"),
-                "candidate_answer": candidate_ans,
-                "canonical_answer": exec_res.get("canonical_answer"),
-                "answer_type": exec_res.get("answer_type"),
-                "unit": exec_res.get("unit"),
-                "variables": exec_res.get("variables"),
-                "verification_status": verif_status,
-                "verification_feedback": verif_feedback,
-                "static_lint": lint_sympy_code(extracted_code),
-                "stdout": exec_res.get("stdout", ""),
-                "output_source": exec_res.get("output_source"),
-                "traceback": exec_res.get("traceback")
-            }
-            attempt_history.append(retry_record)
-
-            if sum(1 for record in attempt_history if record.get("code") == extracted_code) >= 2:
-                break
-            
-            if not _should_retry_symplanner(exec_res.get("status", "error"), candidate_ans, verif_status, verif_feedback):
-                break
-
-        # -------------------------------------------------------------
-        # FINAL ANSWER EXTRACTION & ACCURACY EVALUATION
-        # -------------------------------------------------------------
-        # Keep the strongest non-failing attempt. A repair response can execute
-        # successfully while silently degrading a previously valid answer.
-        best_record = max(
-            attempt_history,
-            key=_symplanner_record_rank,
-            default={}
-        )
-        final_predicted = best_record.get("candidate_answer", candidate_ans)
-        final_exec_status = best_record.get("execution_status", exec_res.get("status", "unknown"))
-        final_verif_status = best_record.get("verification_status", verif_status)
-        final_verif_feedback = best_record.get("verification_feedback", verif_feedback)
-        final_stdout = best_record.get("stdout", exec_res.get("stdout", ""))
-        final_traceback = best_record.get("traceback", exec_res.get("traceback"))
-        final_code = best_record.get("code", extracted_code)
-        final_canonical = best_record.get("canonical_answer")
-        final_answer_type = best_record.get("answer_type")
-        final_unit = best_record.get("unit")
-        if final_predicted is None or str(final_predicted).strip().lower() in ["none", "null", "invalid", "undefined", "nan"]:
-            # Fallback an toàn: trích xuất từ planner note nếu có
-            box_match = extract_boxed_content(planner_note)
-            if box_match:
-                final_predicted = box_match
-        final_predicted = format_answer_for_contract(question, final_predicted, final_answer_type)
-
-        is_correct = check_exact_match(final_predicted, gt)
-
-        results.append({
-            "problem": question,
-            "subject": item.get("subject", "unknown"),
-            "level": item.get("level"),
-            "level_label": item.get("level_label", "N/A"),
-            "ground_truth": gt,
-            "predicted": final_predicted,
-            "is_correct": is_correct,
-            "generated_tokens": total_tokens,
-            "attempts": attempt,
-            "execution_status": final_exec_status,
-            "verification_status": final_verif_status,
-            "verification_feedback": final_verif_feedback,
-            "stdout": final_stdout,
-            "traceback": final_traceback,
-            "extracted_code": final_code,
-            "canonical_answer": final_canonical,
-            "answer_type": final_answer_type,
-            "unit": final_unit,
-            "extraction_note": extraction_note,
-            "planner_note": planner_note,
-            "symplanner_context": symplanner_context,
-            "extract_tokens": extract_tokens,
-            "plan_tokens": plan_tokens,
-            "extract_budget_reached": use_extract and extract_tokens >= getattr(llm, "extract_max_tokens", 384),
-            "plan_budget_reached": use_plan and plan_tokens >= getattr(llm, "plan_max_tokens", 768),
-            "planner_contract": planner_meta,
-            "planner_errors": planner_errors,
-            "symplanner_ablation": ablation,
-            "symplanner_use_extract": use_extract,
-            "symplanner_use_plan": use_plan,
-            "raw_output": raw_outputs[-1] if raw_outputs else "",
-            "raw_outputs": raw_outputs,
-            "attempt_history": attempt_history
-        })
-        completed_problems.add(question)
-        new_evaluated += 1
-        
-        if torch is not None and torch.cuda.is_available():
-            torch.cuda.empty_cache()
-            
-        if checkpoint_file and (new_evaluated % save_every == 0):
-            gc.collect()
-            _save_intermediate_checkpoint(checkpoint_file, method_name, results)
-
-    if checkpoint_file:
-        _save_intermediate_checkpoint(checkpoint_file, method_name, results)
-        
-    return results
 
 
 
@@ -1003,10 +584,7 @@ def compute_metrics_table(all_results: Dict[str, List[Dict[str, Any]]]) -> Dict[
         num_correct = sum(1 for r in res_list if r.get("is_correct"))
         normalized_correct = sum(
             1 for r in res_list
-            if check_exact_match(
-                format_answer_for_contract(r.get("problem", ""), r.get("predicted"), r.get("answer_type")),
-                r.get("ground_truth", "")
-            )
+            if check_exact_match(r.get("predicted"), r.get("ground_truth", ""))
         )
         acc = (num_correct / total) * 100.0
         avg_tokens = sum(r.get("generated_tokens", 0) for r in res_list) / total
@@ -1030,16 +608,11 @@ def compute_metrics_table(all_results: Dict[str, List[Dict[str, Any]]]) -> Dict[
 
         false_passes = sum(1 for r in res_list if r.get("verification_status") == "pass" and not r.get("is_correct"))
         false_fails = sum(1 for r in res_list if r.get("verification_status") == "fail" and r.get("is_correct"))
-        malformed_plans = sum(1 for r in res_list if r.get("planner_errors"))
         recovered = 0
         for record in res_list:
             history = record.get("attempt_history") or []
             if len(history) > 1 and history[0].get("candidate_answer") is not None and record.get("is_correct"):
-                first_pred = format_answer_for_contract(
-                    record.get("problem", ""),
-                    history[0].get("candidate_answer"),
-                    history[0].get("answer_type"),
-                )
+                first_pred = history[0].get("candidate_answer")
                 if not check_exact_match(first_pred, record.get("ground_truth", "")):
                     recovered += 1
 
@@ -1100,7 +673,6 @@ def compute_metrics_table(all_results: Dict[str, List[Dict[str, Any]]]) -> Dict[
             "verification_success_rate": verif_rate_str,
             "verification_false_passes": false_passes,
             "verification_false_fails": false_fails,
-            "planner_malformed_count": malformed_plans,
             "repair_recovered_count": recovered,
             "by_subject": by_subject,
             "by_difficulty": by_difficulty,

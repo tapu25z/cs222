@@ -1,5 +1,5 @@
 """
-Module bộ kiểm chứng toán học độc lập (Independent Mathematical Verifier) cho phương pháp SymCode và SymPlanner.
+Independent mathematical verifier used by the SymCode method.
 Thực hiện kiểm tra tính nhất quán toán học, ràng buộc miền giá trị, phần dư phương trình và tính hợp thức đại số
 hoàn toàn độc lập, KHÔNG sử dụng hoặc làm lộ đáp án chuẩn (ground truth).
 """
@@ -200,7 +200,6 @@ def verify_candidate_answer(
     candidate_answer: Optional[str],
     code: Optional[str] = None,
     stdout: Optional[str] = None,
-    planner_note: str = ""
 ) -> Tuple[str, str]:
     """
     Kiểm tra tính hợp lệ của đáp án ứng viên dựa trên logic toán học và ràng buộc của bài toán.
@@ -222,7 +221,7 @@ def verify_candidate_answer(
 
     cand_str = str(candidate_answer).strip()
 
-    contract_result = target_contract_feedback(question, cand_str, planner_note)
+    contract_result = target_contract_feedback(question, cand_str)
     defer_contract_result = (
         contract_result is not None
         and contract_result[0] == "unknown"
@@ -239,7 +238,7 @@ def verify_candidate_answer(
             f"Verification Error: Candidate answer '{cand_str}' is an invalid token (None/Invalid/NaN/Error/Function Object). Compute and print a concrete value."
         )
 
-    target_spec = infer_target_spec(question, planner_note)
+    target_spec = infer_target_spec(question)
     if target_spec.get("answer_type") == "number":
         if cand_str in {"[]", "{}", "()"}:
             return ("fail", "Verification Error: numeric target cannot be an empty collection.")

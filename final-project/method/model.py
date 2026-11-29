@@ -29,8 +29,6 @@ class LLMRunner:
         device_map: str = "auto",
         hf_token: Optional[str] = None,
         default_enable_thinking: Optional[bool] = None,
-        extract_max_tokens: int = 384,
-        plan_max_tokens: int = 768,
     ):
         self.model_id = model_id
         self.max_new_tokens = max_new_tokens
@@ -38,8 +36,6 @@ class LLMRunner:
         self.top_p = top_p
         self.max_input_tokens = int(max_input_tokens)
         self.default_enable_thinking = default_enable_thinking
-        self.extract_max_tokens = extract_max_tokens
-        self.plan_max_tokens = plan_max_tokens
         
         token = hf_token or os.environ.get("HF_TOKEN") or None
         cuda_avail = torch.cuda.is_available()
