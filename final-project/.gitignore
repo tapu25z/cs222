@@ -6,3 +6,7 @@ __pycache__/
 results/*
 !results/.gitkeep
 *.tmp
+
+# Local Lean toolchain + Mathlib cache (several GB)
+lean_env/
+*.bak

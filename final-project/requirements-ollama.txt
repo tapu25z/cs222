@@ -1,0 +1,5 @@
+requests
+sympy>=1.12
+scipy
+numpy
+datasets
