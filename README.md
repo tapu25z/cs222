@@ -7,8 +7,7 @@ Repo này lưu tài liệu đọc về language agents, tool use, prompting và 
 | Thư mục | Nội dung |
 |---|---|
 | [`agent-tooluse/`](agent-tooluse/) | Bài đọc về language agents và cách mô hình sử dụng công cụ: Language Agents, ReAct, Toolformer. |
-| [`prompt-peft/paper-basic/`](prompt-peft/paper-basic/) | Tài liệu nền tảng về prompting, Chain-of-Thought, few-shot và PEFT/LoRA. |
-| [`prompt-peft/paper-advance/`](prompt-peft/paper-advance/) | Một số hướng nghiên cứu nâng cao về prompt learning và PEFT. |
+| [`prompt-peft/`](prompt-peft/) | Một số hướng nghiên cứu nâng cao về prompt learning và PEFT. |
 | [`final-project/`](final-project/) | Code benchmark SymCode trên MATH-500, kèm hai baseline Direct và Chain-of-Thought. |
 
 ## Đồ án SymCode
