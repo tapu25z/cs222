@@ -136,6 +136,60 @@ Dưới cùng: bảng so sánh rút gọn (Biểu diễn / Cần huấn luyện 
 
 **Thời lượng:** 2.1 cũ 1 phút → 4 slide mới khoảng 4 phút 30 giây (+3 phút 30 giây).
 
+### 6. Slide 2.3 (Huấn luyện retriever cùng reader / ORQA, trang 12) → vẽ lại thành 2 slide "Bài toán → Giải pháp"
+
+> Số mục theo bản hiện tại; sau mục 5 sẽ thành 2.6 và 2.7 (các slide sau dời theo).
+
+**Lý do:** slide hiện tại chỉ có hình gốc của bài báo + vài dòng chữ, không nói rõ *vì sao* phải huấn luyện retriever. Thay bằng hình vẽ TikZ theo mạch: bài toán → giải pháp → khó khăn → cách xử lý. Bỏ hình gốc `p19_fig01.png` (hoặc chỉ giữ thu nhỏ ở góc làm nguồn).
+
+#### Slide A: Vì sao phải huấn luyện retriever?
+
+**Hình (pipeline có chỗ hỏng):**
+
+```
+Câu hỏi ──► [Retriever TF-IDF] ──► top-K (✗ không có đoạn đáp án) ──► [Reader] ──► Sai
+                 ▲
+           công thức cố định
+```
+
+- Hộp top-K vẽ vài đoạn văn màu xám, **không** có đoạn chứa đáp án; mũi tên tới Reader → kết quả đỏ "Sai".
+- Chú thích dưới Reader: *"Reader chỉ đọc được những gì retriever đưa cho."*
+- Hai ô "Vấn đề" bên dưới:
+  1. **Retriever là trần của hệ thống:** bỏ lỡ đoạn đáp án → reader giỏi mấy cũng sai.
+  2. **TF-IDF cố định:** chỉ khớp chữ (nhắc lại ví dụ Truyện Kiều ở slide BM25), không học được từ dữ liệu câu hỏi–đáp án.
+- Takeaway: *"Ý tưởng: để retriever học từ chính tác vụ QA."*
+
+**Speaker note** (45 giây):
+
+> Thời lượng: 45 giây. Nhìn lại pipeline retriever–reader. Reader chỉ đọc được những gì retriever đưa cho. Nếu top-K không chứa đoạn có đáp án, reader giỏi đến đâu cũng trả lời sai, nên retriever chính là trần của cả hệ thống. Vấn đề là TF-IDF là một công thức cố định: chỉ khớp chữ, như ví dụ Truyện Kiều ta đã thấy, và có bao nhiêu dữ liệu câu hỏi–đáp án cũng không tốt lên được. Ý tưởng tự nhiên: cho retriever học từ chính tác vụ hỏi đáp.
+
+#### Slide B: ORQA: huấn luyện chung retriever và reader
+
+**Hình (từ trái sang phải):**
+
+```
+Câu hỏi q ──► BERT_Q ──► h_q ─┐
+                               ├─► điểm = h_qᵀ h_b ──► top-K ──► Reader ──► Đáp án
+Đoạn văn b ──► BERT_B ──► h_b ─┘
+        ◄────────────── gradient (nét đứt, màu Accent) ──────────────
+```
+
+- Đoạn văn $b$ ghi nhãn **"biến ẩn: không ai gán nhãn đoạn nào đúng"**.
+- Mũi tên gradient nét đứt chạy ngược từ "Đáp án" về $\text{BERT}_Q$: *"đoạn nào giúp ra đáp án đúng thì được chấm cao hơn"*.
+- Hai ô phía dưới:
+  - **Khó khăn:** kho ~21 triệu đoạn Wikipedia, không thể chạy lại BERT cho tất cả sau mỗi bước.
+  - **Cách xử lý:** (1) tiền huấn luyện retriever bằng tác vụ tự giám sát (*Inverse Cloze Task*: lấy một câu, tìm lại đoạn chứa nó); (2) giữ cố định $\text{BERT}_B$ và index tính sẵn, chỉ cập nhật $\text{BERT}_Q$.
+- Dòng nhỏ: *"RAG (slide 1.5) cũng làm vậy: index cố định, chỉ backprop qua query encoder."*
+- Nguồn: CS224N slide 19 · ORQA, Lee et al. (2019).
+
+**Speaker note** (1 phút 15 giây):
+
+> Thời lượng: 1 phút 15 giây. ORQA của Lee và cộng sự là một trong những công trình đầu tiên làm điều đó. Câu hỏi và từng đoạn văn được mã hoá bằng BERT, điểm liên quan là tích vô hướng giữa hai vector. Lấy top-K đưa cho reader, rồi huấn luyện cả hai cùng lúc, chỉ bằng cặp câu hỏi và đáp án. Không ai gán nhãn đoạn nào là đúng, nên đoạn văn là biến ẩn; mô hình tự học rằng đoạn nào giúp reader ra đáp án đúng thì lần sau được chấm điểm cao hơn. Cái khó là kho có khoảng 21 triệu đoạn, không thể chạy lại BERT cho tất cả sau mỗi bước. ORQA xử lý bằng hai cách: tiền huấn luyện retriever bằng một tác vụ tự giám sát, lấy một câu rồi tìm lại đoạn văn chứa nó; sau đó giữ cố định phần mã hoá tài liệu và index, chỉ cập nhật phần mã hoá câu hỏi. RAG mà ta thấy ở slide 1.5 cũng làm đúng như vậy. Slide sau, DPR cho thấy thậm chí không cần huấn luyện chung phức tạp như vậy.
+
+*Dự phòng khi bị hỏi "TF-IDF không đủ à?":* đủ khi câu hỏi dùng đúng chữ trong tài liệu (open-domain SQuAD: BM25 còn thắng ORQA), với tên riêng/mã hiếm, hoặc khi không có dữ liệu huấn luyện. Thực tế hay kết hợp BM25 + dense rồi rerank.
+
+**Thời lượng:** 1 phút → 2 phút (+1 phút).
+
 ## Để sau (chưa quyết)
 
 - Tách 4 chương thành 4 file `.tex` riêng (`parts/01_*.tex` … `04_*.tex`).
