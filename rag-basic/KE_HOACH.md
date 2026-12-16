@@ -1,4 +1,6 @@
-# RAG cơ bản: outline và kế hoạch sửa slide
+# RAG cơ bản: outline và kế hoạch sửa slide (lần 1)
+
+> Outline dưới đây là của lần sửa đầu (26 trang). Các thay đổi lần 2 (tách slide 1.1, mở rộng phần Retriever, …) xem `CAN_SUA.md`.
 
 Nguồn nội dung: CS224N 2026 Lecture 10, slide 12–28 (phần *Question answering and RAG*).
 Giao diện: theo template `Prompting_PEFT` (main_uit.tex, font Be Vietnam Pro, nền UIT).

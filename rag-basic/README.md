@@ -1,10 +1,13 @@
 # RAG cơ bản — CS222 Seminar
 
-Bộ slide Beamer tiếng Việt, dựng theo theme và font Be Vietnam Pro của template *Prompting & PEFT*. Nội dung bao quát phần RAG trong CS224N Lecture 10, slide 12–28, chia thành 4 phần (26 trang). Mỗi frame có `\note{...}` làm lời thoại cho phần thuyết trình khoảng 20 phút.
+Bộ slide Beamer tiếng Việt, dựng theo theme và font Be Vietnam Pro của template *Prompting & PEFT*. Nội dung bao quát phần RAG trong CS224N Lecture 10, slide 10–28, chia thành 4 phần (31 trang). Mỗi frame có `\note{...}` làm lời thoại cho phần thuyết trình khoảng 26 phút.
 
 - `RAG_co_ban.pdf`: slide đã build.
 - `RAG_co_ban_kich_ban.pdf`: kịch bản (lời thoại từng slide).
-- `KE_HOACH.md`: outline và kế hoạch sửa.
+- `KE_HOACH.md`: outline và kế hoạch sửa lần 1.
+- `CAN_SUA.md`: các thay đổi lần 2 (đã áp dụng).
+- `SPEAKER_NOTES.md`: lời thoại dạng Markdown.
+- `RAG_co_ban_overleaf.zip`: gói nguồn để upload lên Overleaf.
 
 ## Build
 

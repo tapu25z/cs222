@@ -19,8 +19,11 @@
 \usepackage{graphicx}
 \usepackage{tikz}
 \usetikzlibrary{positioning, arrows.meta}
-\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric,decorations.pathreplacing,shadows}
 \usepackage{hyperref}
+\usepackage{newunicodechar}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{↔}{\ensuremath{\leftrightarrow}}
 \usefonttheme{professionalfonts}
 
 \newcommand{\mathds}[1]{\ifmmode\mathbb{#1}\else$\mathbb{#1}$\fi}
@@ -352,7 +355,7 @@
     \node[text=Navy, font=\HeavyFont\fontsize{22}{26}\selectfont] at (8,7.72) {Nội dung};
     \shade[left color=Accent, right color=LineBlue] (7.45,7.12) rectangle (8.55,7.17);
     \foreach \t/\tag [count=\k] in {
-        Bài toán và kiến trúc RAG/slide 12--16,
+        Bài toán và kiến trúc RAG/slide 10--16,
         Retriever: tìm đoạn văn liên quan/slide 17--20,
         Generator và giới hạn context/slide 21--24,
         Tìm kiếm web và trích dẫn/slide 25--28} {

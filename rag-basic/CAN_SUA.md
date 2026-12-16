@@ -1,8 +1,8 @@
 # Danh sách cần sửa (gom lại, sửa một lần)
 
-Ghi lại các thay đổi đã thống nhất. Chưa áp dụng vào slide; khi đủ sẽ sửa một lượt, build lại PDF, zip Overleaf và speaker notes.
+**Trạng thái: đã áp dụng mục 1–7** (deck 31 trang, lời thoại khoảng 26 phút). PDF, zip Overleaf và speaker notes đã build lại.
 
-## Đang chờ sửa
+## Đã sửa
 
 ### 1. Tách slide 1.1 (Open-domain QA) thành 2 slide
 
@@ -214,5 +214,5 @@ Câu hỏi q ──► BERT_Q ──► h_q ─┐
 
 ## Để sau (chưa quyết)
 
-- Tách 4 chương thành 4 file `.tex` riêng (`parts/01_*.tex` … `04_*.tex`).
+- ~~Tách 4 chương thành 4 file `.tex` riêng~~: đã quyết định giữ một file như gốc.
 - Mở rộng nội dung (~35 slide; cần chốt: mỗi chương hay cả bài).

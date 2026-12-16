@@ -12,6 +12,8 @@
         \PanelTitle{#2}\par\vspace{0.3em}\footnotesize #3
       \end{minipage}};
   \end{tikzpicture}}
+% Tô sáng từ trong đoạn văn mẫu
+\newcommand{\Hl}[1]{{\setlength{\fboxsep}{1pt}\colorbox{Cyan!35}{\strut #1}}}
 % Ô số liệu: \RagStat{giá trị}{mô tả}
 \newcommand{\RagStat}[2]{%
   \begin{tikzpicture}
@@ -25,81 +27,119 @@
 \section{Bài toán và kiến trúc RAG}
 %=======================================================================
 \SectionSlide{1. Bài toán và kiến trúc RAG}{}{%
-  \large\renewcommand{\arraystretch}{1.5}
+  \large\renewcommand{\arraystretch}{1.4}
   \begin{tabular}{@{}l@{\hspace{0.7em}}l@{}}
-    {\color{Cyan}\textbf{1.1}} & \color{white}\textbf{Open-domain QA}\\
-    {\color{Cyan}\textbf{1.2}} & \color{white}\textbf{Retrieval augmentation}\\
-    {\color{Cyan}\textbf{1.3}} & \color{white}\textbf{Vì sao cần truy xuất}\\
-    {\color{Cyan}\textbf{1.4}} & \color{white}\textbf{Khung Retriever–Reader}\\
-    {\color{Cyan}\textbf{1.5}} & \color{white}\textbf{Kiến trúc RAG}
+    {\color{Cyan}\textbf{1.1}} & \color{white}\textbf{Bài toán gốc: đọc hiểu (SQuAD)}\\
+    {\color{Cyan}\textbf{1.2}} & \color{white}\textbf{Bài toán thực tế: Open-domain QA}\\
+    {\color{Cyan}\textbf{1.3}} & \color{white}\textbf{Ý tưởng của RAG}\\
+    {\color{Cyan}\textbf{1.4}} & \color{white}\textbf{Vì sao cần truy xuất}\\
+    {\color{Cyan}\textbf{1.5}} & \color{white}\textbf{Khung Retriever–Reader}\\
+    {\color{Cyan}\textbf{1.6}} & \color{white}\textbf{Kiến trúc RAG}
   \end{tabular}}
 
 % ------------------------------------------------------------------ 1.1
-\begin{frame}{1.1\quad Open-domain QA: không có sẵn đoạn văn}
+\begin{frame}{1.1\quad Bài toán gốc: đọc hiểu (SQuAD)}
 \begin{center}
-\begin{tikzpicture}[node distance=0.9cm, baseline]
-  \node[flowbox, minimum width=2.6cm] (q) {Câu hỏi $Q$};
-  \node[softpanel, right=of q, minimum width=3.0cm, minimum height=1.2cm] (kb) {};
-  \node at ([xshift=-0.6cm]kb.center) {\RagFig[height=0.95cm]{p13_fig117_alpha.png}};
-  \node at ([xshift=0.7cm]kb.center) {\RagFig[height=0.95cm]{p13_fig01.jpeg}};
-  \node[flowbox, right=of kb, minimum width=2.6cm] (a) {Câu trả lời $A$};
-  \draw[flowarrow] (q) -- (kb);
-  \draw[flowarrow] (kb) -- (a);
-  \node[flowlabel, below=0.12cm of kb] {kho tài liệu lớn, vd. Wikipedia};
+\begin{tikzpicture}
+  \node[softpanel, inner sep=0.2cm, text width=6.6cm, align=left, font=\fontsize{8}{10.5}\selectfont] (p) {%
+    {\tracehead ĐOẠN VĂN $P$ (cho sẵn)}\\[0.15em]
+    Alan Turing là nhà khoa học máy tính người Anh, sinh ra ở \Hl{Maida Vale, London}.};
+  \node[flowbox, anchor=south west, text width=6.6cm, align=left, inner xsep=0.2cm, font=\fontsize{8}{10}\selectfont]
+    at ([yshift=0.2cm]p.north west) (q) {{\tracehead CÂU HỎI $Q$}\quad Alan Turing sinh ra ở đâu?};
+  \node[flowbox, anchor=west, text width=2.1cm, minimum height=1.2cm] (m)
+    at ([xshift=0.9cm]$(q.east)!0.5!(p.east)$) {\textbf{Mô hình đọc hiểu}\\[0.05em]{\scriptsize vd. BERT reader}};
+  \node[right=0.6cm of m, fill=AccentSoft, rounded corners=5pt, inner sep=0.18cm, align=center,
+        text width=2.5cm] (a)
+    {{\HeavyFont\color{Accent}Maida Vale, London}\\[0.05em]{\scriptsize\color{Muted}span trong $P$}};
+  \draw[flowarrow] (p.east) -- (p.east -| m.west);
+  \draw[flowarrow] (q.east) -- (q.east -| m.west);
+  \draw[flowarrow] (m) -- (a);
 \end{tikzpicture}
 \end{center}
-\vspace{-0.3em}
+\vspace{0.2em}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.48\textwidth}
-\RagCard[1.55cm]{Reading comprehension}{Đoạn văn chứa đáp án \textbf{được cho sẵn}. Mô hình chỉ cần đọc và trích xuất (vd. SQuAD).}
+\begin{column}{0.32\textwidth}
+\RagCard[1.05cm]{Dữ liệu}{100k+ câu hỏi trên đoạn văn Wikipedia.}
 \end{column}
-\begin{column}{0.48\textwidth}
-\RagCard[1.55cm]{Open-domain QA}{Chỉ có một \textbf{kho tài liệu lớn}. Không biết đáp án nằm ở đâu, phải tự tìm rồi mới trả lời.}
+\begin{column}{0.32\textwidth}
+\RagCard[1.05cm]{Đầu ra}{Vị trí bắt đầu và kết thúc của đáp án trong $P$.}
+\end{column}
+\begin{column}{0.32\textwidth}
+\RagCard[1.05cm]{Đánh giá}{Exact Match và F1 so với đáp án chuẩn.}
 \end{column}
 \end{columns}
-\Takeaway{Khó hơn nhưng thực tế hơn hệ \emph{closed-domain} (miền hẹp như y tế).}
-\RagSrc{12}
-\note{Thời lượng: 1 phút. Trước RAG, bài toán đọc hiểu như SQuAD luôn cho sẵn đoạn văn chứa đáp án. Open-domain QA bỏ giả định đó: ta chỉ có một kho rất lớn như Wikipedia và phải tự tìm chỗ chứa đáp án. Đây là bài toán khó hơn nhưng giống tình huống thực tế hơn, và là động lực cho toàn bộ phần RAG.}
+\vspace{-0.2em}
+\Takeaway{Giả định: đoạn văn chứa đáp án luôn được \textbf{cho sẵn}.}
+\Source{CS224N Lecture 10 · slide 10 · SQuAD, Rajpurkar et al. (2016)}
+\note{Thời lượng: 1 phút. Bắt đầu từ bài toán gốc: đọc hiểu, tiêu biểu là bộ SQuAD của Stanford, hơn 100 nghìn câu hỏi do người viết dựa trên các đoạn văn Wikipedia. Mô hình được cho sẵn một đoạn văn và một câu hỏi, và đáp án chắc chắn nằm trong đoạn văn đó. Ví dụ: đoạn văn về Alan Turing, câu hỏi ông sinh ra ở đâu; mô hình chỉ cần chỉ ra vị trí bắt đầu và kết thúc của cụm Maida Vale, London. Kết quả được chấm bằng exact match và F1. Giả định quan trọng ở đây: đoạn văn chứa đáp án luôn được đưa sẵn.}
 \end{frame}
 
 % ------------------------------------------------------------------ 1.2
-\begin{frame}{1.2\quad Retrieval augmentation: tìm trước, đọc sau}
+\begin{frame}{1.2\quad Bài toán thực tế: Open-domain QA}
 \begin{center}
-\begin{tikzpicture}[node distance=0.42cm]
-  \node[flowbox, text width=2.2cm, font=\scriptsize] (q) {How many of Warsaw's inhabitants spoke Polish in 1933?};
-  \node[softpanel, right=of q, minimum width=2.0cm, minimum height=2.2cm] (ret) {};
-  \node at ([yshift=0.22cm]ret.center) {\RagFig[height=1.15cm]{p13_fig01.jpeg}};
-  \node[font=\HeavyFont\footnotesize, text=Navy] at ([yshift=0.32cm]ret.south) {Retriever};
-  \node[right=of ret, inner sep=0] (doc) {\RagBox[height=2.1cm]{p13_fig03.jpeg}};
-  \node[softpanel, right=of doc, minimum width=2.0cm, minimum height=2.2cm] (rd) {};
-  \node at ([yshift=0.22cm]rd.center) {\RagFig[height=1.0cm]{p13_fig117_alpha.png}};
-  \node[font=\HeavyFont\footnotesize, text=Navy] at ([yshift=0.32cm]rd.south) {Reader};
-  \node[right=of rd, fill=AccentSoft, rounded corners=5pt, inner sep=0.22cm,
-        font=\HeavyFont\fontsize{12}{14}\selectfont, text=Accent] (a) {833{,}500};
+\begin{tikzpicture}[node distance=0.9cm]
+  \node[flowbox, text width=2.7cm] (q) {Câu hỏi $Q$\\[0.1em]{\scriptsize\color{Muted}có thể ngoài kiến thức của LLM}};
+  \node[softpanel, right=of q, minimum width=3.6cm, minimum height=1.5cm] (kb) {};
+  \node at ([xshift=-0.75cm]kb.center) {\RagFig[height=1.0cm]{p13_fig117_alpha.png}};
+  \node at ([xshift=0.8cm]kb.center) {\RagFig[height=1.0cm]{p13_fig01.jpeg}};
+  \node[circle, fill=Accent, text=white, font=\HeavyFont\small, inner sep=0pt, minimum size=0.5cm]
+    at (kb.north east) {?};
+  \node[flowbox, right=of kb, text width=2.2cm] (a) {Câu trả lời $A$};
+  \draw[flowarrow] (q) -- (kb);
+  \draw[flowarrow] (kb) -- (a);
+  \node[flowlabel, below=0.12cm of kb] {kho tài liệu rất lớn: đáp án nằm ở đâu?};
+\end{tikzpicture}
+\end{center}
+\vspace{-0.2em}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\RagCard[1.3cm]{LLM không biết hết}{Câu hỏi có thể nằm \textbf{ngoài kiến thức} đã học: tin mới, hiếm, tài liệu nội bộ.}
+\end{column}
+\begin{column}{0.48\textwidth}
+\RagCard[1.3cm]{Không ai đưa sẵn đoạn văn}{Chỉ có một \textbf{kho tài liệu lớn} (vd. Wikipedia), không biết đáp án ở đâu.}
+\end{column}
+\end{columns}
+\vspace{-0.2em}
+\Takeaway{Phải \textbf{tự tìm} rồi mới đọc → đây là động lực của RAG.}
+\RagSrc{12}
+\note{Thời lượng: 1 phút. Nhưng bài toán thực tế khác hẳn. Khi người dùng hỏi một LLM, câu hỏi có thể nằm ngoài kiến thức mô hình đã học: thông tin mới, thông tin hiếm, hoặc tài liệu nội bộ của một tổ chức. Và không ai đưa sẵn cho mô hình một đoạn văn chứa đáp án như trong SQuAD. Ta chỉ có một kho tài liệu rất lớn, ví dụ toàn bộ Wikipedia, và không biết đáp án nằm ở đâu. Đó là bài toán open-domain QA: phải tự tìm rồi mới đọc. Đây chính là động lực của RAG; slide tiếp theo là ý tưởng để giải bài toán này.}
+\end{frame}
+
+% ------------------------------------------------------------------ 1.3
+\begin{frame}{1.3\quad Ý tưởng của RAG}
+\vspace{1.6em}
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=0.5cm]
+  \node[flowbox, text width=2.4cm, font=\footnotesize] (q) {How many of Warsaw's inhabitants spoke Polish in 1933?};
+  \node[softpanel, right=of q, minimum width=2.3cm, minimum height=2.7cm] (ret) {};
+  \node at ([yshift=0.25cm]ret.center) {\RagFig[height=1.45cm]{p13_fig01.jpeg}};
+  \node[font=\HeavyFont\small, text=Navy] at ([yshift=0.35cm]ret.south) {Retriever};
+  \node[right=of ret, inner sep=0] (doc) {\RagBox[height=2.6cm]{p13_fig03.jpeg}};
+  \node[softpanel, right=of doc, minimum width=2.3cm, minimum height=2.7cm] (rd) {};
+  \node at ([yshift=0.25cm]rd.center) {\RagFig[height=1.25cm]{p13_fig117_alpha.png}};
+  \node[font=\HeavyFont\small, text=Navy] at ([yshift=0.35cm]rd.south) {Reader};
+  \node[right=of rd, fill=AccentSoft, rounded corners=5pt, inner sep=0.25cm,
+        font=\HeavyFont\fontsize{14}{16}\selectfont, text=Accent] (a) {833{,}500};
   \draw[flowarrow] (q) -- (ret);
   \draw[flowarrow] (ret) -- (doc);
   \draw[flowarrow] (doc) -- (rd);
   \draw[flowarrow] (rd) -- (a);
-  \node[flowlabel, below=0.1cm of doc] {trang “Warsaw” được truy xuất};
-\end{tikzpicture}
+  \node[flowlabel, below=0.12cm of doc] {trang “Warsaw” được truy xuất};
+  \draw[Accent, line width=1pt, decorate, decoration={brace, amplitude=5pt}]
+    ([yshift=0.25cm]ret.north west) -- ([yshift=0.25cm]doc.north east)
+    node[midway, above=0.2cm, font=\HeavyFont\small, text=Accent] {Bước 1: tìm};
+  \draw[Accent, line width=1pt, decorate, decoration={brace, amplitude=5pt}]
+    ([yshift=0.25cm]rd.north west) -- ([yshift=0.25cm]a.north east |- rd.north)
+    node[midway, above=0.2cm, font=\HeavyFont\small, text=Accent] {Bước 2: đọc};
+\end{tikzpicture}}
 \end{center}
-\vspace{0.1em}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.48\textwidth}
-\Sub{Document Retriever}
-Tìm trong Wikipedia vài bài viết có khả năng chứa đáp án.
-\end{column}
-\begin{column}{0.48\textwidth}
-\Sub{Document Reader}
-Đọc các bài viết đó và trích ra đáp án \textbf{833{,}500}.
-\end{column}
-\end{columns}
 \Source{CS224N Lecture 10 · slide 13 · DrQA, Chen et al. (2017)}
-\note{Thời lượng: 1 phút. Ví dụ kinh điển của hệ DrQA. Câu hỏi: năm 1933 Warsaw có bao nhiêu cư dân nói tiếng Ba Lan. Bước một, retriever tìm trong Wikipedia và lấy về trang Warsaw. Bước hai, reader đọc trang đó và trích ra con số 833.500. Toàn bộ RAG về sau đều giữ cấu trúc hai bước này.}
+\note{Thời lượng: 1 phút. Ý tưởng của RAG, qua ví dụ kinh điển của hệ DrQA. Câu hỏi: năm 1933 Warsaw có bao nhiêu cư dân nói tiếng Ba Lan. Bước một, retriever tìm trong Wikipedia và lấy về trang Warsaw. Bước hai, reader đọc trang đó và trích ra con số 833.500. Toàn bộ RAG về sau đều giữ cấu trúc hai bước tìm rồi đọc này.}
 \end{frame}
 
-% ------------------------------------------------------------------ 1.3
-\begin{frame}{1.3\quad Vì sao dùng truy xuất thay vì bắt LM nhớ hết?}
+% ------------------------------------------------------------------ 1.4
+\begin{frame}{1.4\quad Vì sao dùng truy xuất thay vì bắt LM nhớ hết?}
 Thay vì bắt LM ghi nhớ mọi thứ, hãy đưa nội dung liên quan vào \textbf{đúng lúc cần} (\emph{just-in-time}) bằng retrieval/search.
 \vspace{0.4em}
 \begin{columns}[T,onlytextwidth]
@@ -118,96 +158,245 @@ Thay vì bắt LM ghi nhớ mọi thứ, hãy đưa nội dung liên quan vào \
 \note{Thời lượng: 1 phút. Ý chính: không bắt mô hình nhớ mọi thứ trong tham số, mà cung cấp nội dung liên quan đúng lúc. Hai lợi ích bài giảng nêu: Dynamic, nghĩa là muốn cập nhật kiến thức chỉ cần thêm tài liệu vào kho; Interpretable, nghĩa là mô hình có thể chỉ ra tài liệu nào hỗ trợ câu trả lời. Hình dưới: câu hỏi về cơ chế bảo vệ hệ tiêu hoá, retriever lấy đoạn về axit dạ dày, reader trả lời gastric acid and proteases kèm trích dẫn.}
 \end{frame}
 
-% ------------------------------------------------------------------ 1.4
-\begin{frame}{1.4\quad Khung Retriever–Reader}
+% ------------------------------------------------------------------ 1.5
+\begin{frame}{1.5\quad Khung Retriever–Reader}
 \begin{beamercolorbox}[wd=\linewidth,sep=0.45em]{block body}
 \textbf{Đầu vào:} kho $\mathcal{D}=\{D_1,\ldots,D_N\}$ và câu hỏi $Q$.\qquad \textbf{Đầu ra:} chuỗi đáp án $A$.
 \end{beamercolorbox}
 \vspace{0.35em}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.48\textwidth}
-\RagCard[2.2cm]{Retriever\quad $f(\mathcal{D},Q)\rightarrow P_1,\ldots,P_K$}{%
-Chọn $K$ đoạn liên quan nhất; $K$ định trước, vd. $100$.\par\vspace{0.3em}
-\Dim{DrQA: mô hình TF-IDF thưa, cố định.}}
+\RagCard[1.15cm]{Retriever\quad $f(\mathcal{D},Q)\rightarrow P_1,\ldots,P_K$}{%
+Chọn $K$ đoạn liên quan nhất; $K$ định trước, vd. $100$.}
 \end{column}
 \begin{column}{0.48\textwidth}
-\RagCard[2.2cm]{Reader\quad $g(Q,\{P_1,\ldots,P_K\})\rightarrow A$}{%
-Một bài toán đọc hiểu trên $K$ đoạn đã chọn.\par\vspace{0.3em}
-\Dim{Mô hình neural học trên SQuAD, hoặc LLM zero-shot.}}
+\RagCard[1.15cm]{Reader\quad $g(Q,\{P_1,\ldots,P_K\})\rightarrow A$}{%
+Một bài toán đọc hiểu trên $K$ đoạn đã chọn.}
 \end{column}
 \end{columns}
-\Takeaway{Tách hai vai trò để biết lỗi nằm ở bước tìm hay bước đọc.}
+\vspace{0.6em}
+\begin{center}
+\begin{tikzpicture}[node distance=0.55cm]
+  \node[flowbox] (in) {$Q$ \;+\; kho $\mathcal{D}$};
+  \node[flowbox, right=of in, fill=AccentSoft, draw=Accent, font=\HeavyFont\footnotesize] (f) {Retriever $f$};
+  \node[flowbox, right=of f, double copy shadow={shadow xshift=2pt, shadow yshift=-2pt}] (ps) {$P_1,\ldots,P_K$};
+  \node[flowlabel, below=0.05cm of ps] {$K$ đoạn};
+  \node[flowbox, right=of ps, fill=AccentSoft, draw=Accent, font=\HeavyFont\footnotesize] (g) {Reader $g$};
+  \node[flowbox, right=of g] (a) {Đáp án $A$};
+  \draw[flowarrow] (in) -- (f); \draw[flowarrow] (f) -- (ps);
+  \draw[flowarrow] (ps) -- (g); \draw[flowarrow] (g) -- (a);
+\end{tikzpicture}
+\end{center}
 \RagSrc{15}
-\note{Thời lượng: 1 phút 15 giây. Hình thức hoá bài toán: kho D gồm N tài liệu, câu hỏi Q, đầu ra A. Retriever f nhận kho và câu hỏi, trả về K đoạn; K cố định trước, ví dụ 100. Reader g nhận câu hỏi và K đoạn, trả về đáp án, tức là một bài toán đọc hiểu. Trong DrQA, retriever chỉ là TF-IDF cố định; reader có thể huấn luyện trên SQuAD hoặc dùng LLM zero-shot. Tách như vậy giúp biết lỗi nằm ở bước tìm hay bước đọc.}
+\note{Thời lượng: 1 phút. Hình thức hoá bài toán: kho D gồm N tài liệu, câu hỏi Q, đầu ra là chuỗi đáp án A. Retriever f nhận kho và câu hỏi, trả về K đoạn; K cố định trước, ví dụ 100. Reader g nhận câu hỏi và K đoạn đó, trả về đáp án. Reader chính là bài toán đọc hiểu như SQuAD ở slide 1.1, chỉ khác là đọc K đoạn thay vì một. Còn retriever ban đầu có thể rất đơn giản, như TF-IDF; phần 2 sẽ xem vì sao như vậy chưa đủ.}
 \end{frame}
 
-% ------------------------------------------------------------------ 1.5
-\begin{frame}{1.5\quad RAG: ghép retriever với generator}
+% ------------------------------------------------------------------ 1.6
+\begin{frame}{1.6\quad RAG: ghép retriever với generator}
+\vspace{0.6em}
 \begin{center}
-\RagFig[width=0.62\linewidth]{p16_fig01.png}
+\RagFig[width=0.96\linewidth]{p16_fig01.png}
 \end{center}
-\vspace{0.2em}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.31\textwidth}
-\Sub{Retriever $p_\eta$}
-Mã hoá $q(x)$, tìm MIPS trên document index, lấy top-$K$ tài liệu $z$.
-\end{column}
-\begin{column}{0.31\textwidth}
-\Sub{Generator $p_\theta$}
-Seq2seq sinh $y$ từ $x$ và $z$, rồi marginalize theo $z$.
-\end{column}
-\begin{column}{0.31\textwidth}
-\Sub{End-to-end}
-Backprop qua cả hai phần. Xem thêm REALM, ORQA.
-\end{column}
-\end{columns}
 \Source{CS224N Lecture 10 · slide 16 · Lewis et al. (2021)}
-\note{Thời lượng: 1 phút. Kiến trúc RAG của Lewis et al. Bên trái, query encoder biến câu hỏi x thành vector, tìm tích vô hướng lớn nhất trên document index để lấy các tài liệu z. Bên phải, generator seq2seq sinh đáp án dựa trên x và từng z, rồi lấy tổng có trọng số theo xác suất truy xuất. Điểm mới so với retriever–reader là cả hai phần được huấn luyện end-to-end.}
+\note{Thời lượng: 2 phút.
+
+Đây là kiến trúc RAG trong bài báo gốc của Lewis và cộng sự. So với khung retriever–reader vừa rồi, có hai điểm khác: reader được thay bằng một mô hình sinh, và retriever cũng được huấn luyện chứ không cố định như TF-IDF.
+
+Đọc hình từ trái sang phải. Bên trái là đầu vào x, hình đưa ba ví dụ: hỏi đáp, kiểm chứng thông tin và sinh câu hỏi Jeopardy, để cho thấy RAG dùng được cho nhiều tác vụ.
+
+Khối giữa là retriever, thực chất là DPR mà ta sẽ gặp ở phần 2. Query encoder là một BERT biến câu hỏi thành vector q(x). Toàn bộ khoảng 21 triệu đoạn Wikipedia đã được mã hoá sẵn thành vector d(z) và lưu trong document index. MIPS, tức tìm tích vô hướng lớn nhất, chọn ra top-K đoạn z. Xác suất chọn một đoạn tỉ lệ với e mũ d(z) nhân q(x).
+
+Khối phải là generator, một mô hình seq2seq là BART. Mỗi đoạn z được ghép với câu hỏi x, và generator sinh câu trả lời y dựa trên cặp đó. Vì không biết đoạn nào là đúng, RAG lấy tổng có trọng số: xác suất của y bằng tổng theo các đoạn z của xác suất truy xuất z nhân xác suất sinh y khi có z. Đoạn nào retriever tin hơn thì đóng góp nhiều hơn.
+
+Mũi tên nét đứt phía trên là huấn luyện end-to-end. Dữ liệu chỉ có cặp câu hỏi và đáp án, không ai đánh dấu đoạn nào đúng, nên z là biến ẩn. Gradient đi ngược qua generator, qua phép lấy tổng, về tới query encoder. Nhờ vậy retriever tự học: đoạn nào giúp sinh đúng đáp án thì lần sau được chấm điểm cao hơn. Riêng document encoder và index được giữ cố định, vì cập nhật chúng nghĩa là phải mã hoá lại 21 triệu đoạn sau mỗi bước.
+
+Tóm lại: RAG bằng DPR để tìm cộng BART để sinh, huấn luyện chung. Các hướng cùng thời như REALM và ORQA cũng huấn luyện retriever theo cách tương tự.
+
+(Dự phòng khi bị hỏi: RAG-Sequence dùng cùng một đoạn cho cả câu trả lời; RAG-Token cho mỗi token dựa vào đoạn khác nhau.)}
 \end{frame}
 
 %=======================================================================
 \section{Retriever}
 %=======================================================================
-\SectionSlide{2. Retriever}{Tìm đoạn văn liên quan}{%
-  \large\renewcommand{\arraystretch}{1.5}
+\SectionSlide{2. Retriever}{}{%
+  \normalsize\renewcommand{\arraystretch}{1.3}
   \begin{tabular}{@{}l@{\hspace{0.7em}}l@{}}
     {\color{Cyan}\textbf{2.1}} & \color{white}\textbf{Ba loại retriever}\\
-    {\color{Cyan}\textbf{2.2}} & \color{white}\textbf{Retriever nhanh và chậm}\\
-    {\color{Cyan}\textbf{2.3}} & \color{white}\textbf{Huấn luyện chung retriever và reader}\\
-    {\color{Cyan}\textbf{2.4}} & \color{white}\textbf{Dense Passage Retrieval (DPR)}
+    {\color{Cyan}\textbf{2.2}} & \color{white}\textbf{BM25: khớp theo từ}\\
+    {\color{Cyan}\textbf{2.3}} & \color{white}\textbf{Dense retrieval: khớp theo nghĩa}\\
+    {\color{Cyan}\textbf{2.4}} & \color{white}\textbf{ColBERT: late interaction}\\
+    {\color{Cyan}\textbf{2.5}} & \color{white}\textbf{Retriever nhanh và chậm}\\
+    {\color{Cyan}\textbf{2.6}} & \color{white}\textbf{Vì sao phải huấn luyện retriever?}\\
+    {\color{Cyan}\textbf{2.7}} & \color{white}\textbf{ORQA: huấn luyện chung với reader}\\
+    {\color{Cyan}\textbf{2.8}} & \color{white}\textbf{Dense Passage Retrieval (DPR)}
   \end{tabular}}
 
 % ------------------------------------------------------------------ 2.1
 \begin{frame}{2.1\quad Ba loại retriever}
-\Sub{Làm sao lấy được các passage liên quan?}
-\vspace{0.1em}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.32\textwidth}
-\RagCard[2.75cm]{Word-overlap · BM25}{%
-Chấm điểm theo từ trùng giữa câu hỏi và passage, có trọng số tần suất.\par\vspace{0.4em}
-\Win{+} Nhanh, không cần huấn luyện.\\
-\Dim{-- Hụt khi diễn đạt khác từ.}}
-\end{column}
-\begin{column}{0.32\textwidth}
-\RagCard[2.75cm]{Vector · DPR}{%
-Mã hoá câu hỏi, passage thành vector dày đặc; so bằng tích vô hướng.\par\vspace{0.4em}
-\Win{+} Bắt được quan hệ ngữ nghĩa.\\
-\Dim{-- Cần dữ liệu huấn luyện.}}
-\end{column}
-\begin{column}{0.32\textwidth}
-\RagCard[2.75cm]{Neural khác · ColBERT}{%
-Giữ vector từng token, so khớp trễ ở mức token (\emph{late interaction}).\par\vspace{0.4em}
-\Win{+} Chính xác hơn.\\
-\Dim{-- Index lớn hơn.}}
-\end{column}
-\end{columns}
-\vspace{-0.3em}\Takeaway{Chọn theo chất lượng, dữ liệu sẵn có và ngân sách độ trễ.}
+\Sub{Làm sao chấm điểm mức liên quan giữa câu hỏi và đoạn văn?}
+\begin{tikzpicture}[ct/.style={font=\HeavyFont\fontsize{9.5}{12}\selectfont, text=Navy, anchor=north west},
+                    cmu/.style={font=\fontsize{7.5}{9}\selectfont, text=Muted, anchor=north west},
+                    cb/.style={font=\fontsize{8.5}{10}\selectfont, text=Ink, anchor=north west}]
+  \foreach \k/\t/\m/\b in {0/Word-overlap · BM25/{vector thưa, mỗi chiều = 1 từ}/{Khớp \textbf{chữ}},
+                           1/Vector · DPR/{1 vector dày đặc cho cả đoạn}/{Khớp \textbf{nghĩa}},
+                           2/Neural khác · ColBERT/{1 vector cho mỗi token}/{Khớp nghĩa ở \textbf{từng token}}} {
+    \pgfmathsetmacro{\x}{\k*4.7}
+    \draw[softpanel] (\x,0) rectangle ++(4.4,-2.0);
+    \node[ct] at (\x+0.15,-0.12) {\t};
+    \node[cmu] at (\x+0.15,-1.05) {\m};
+    \node[cb] at (\x+0.15,-1.45) {\b};
+  }
+  \foreach \i in {0,...,13} \draw[Rule, fill=white] (0.2+\i*0.27,-0.85) rectangle ++(0.2,0.22);
+  \foreach \i in {2,7,10} \fill[Accent] (0.2+\i*0.27,-0.85) rectangle ++(0.2,0.22);
+  \foreach \i/\o in {0/80,1/35,2/60,3/20,4/90,5/45,6/70,7/30,8/55,9/85,10/25,11/65,12/40,13/75}
+    \fill[Accent!\o] (4.9+\i*0.27,-0.85) rectangle ++(0.2,0.22);
+  \foreach \j in {0,...,4} \foreach \i/\o in {0/70,1/30,2/85} {
+    \pgfmathsetmacro{\oo}{mod(\o+23*\j,90)+10}
+    \fill[Accent!\oo] (9.6+\j*0.78+\i*0.23,-0.85) rectangle ++(0.18,0.22);}
+\end{tikzpicture}
+\vspace{0.7em}
+{\footnotesize\renewcommand{\arraystretch}{1.1}\centering
+\begin{tabular}{@{}l@{\hspace{2.2em}}c@{\hspace{2.2em}}c@{\hspace{2.2em}}c@{}}
+\toprule
+ & \textbf{BM25} & \textbf{Dense (DPR)} & \textbf{ColBERT}\\
+\midrule
+\textbf{\color{Navy}Cần huấn luyện} & không & có & có\\
+\textbf{\color{Navy}Tốc độ} & rất nhanh & nhanh & trung bình\\
+\textbf{\color{Navy}Bộ nhớ index} & nhỏ & vừa & lớn\\
+\bottomrule
+\end{tabular}\par}
 \RagSrc{17}
-\note{Thời lượng: 1 phút. Ba họ retriever trong bài giảng. BM25 dựa trên trùng từ, rất nhanh và không cần huấn luyện, nhưng bỏ lỡ khi câu hỏi và tài liệu dùng từ khác nhau. Vector retrieval như DPR mã hoá thành vector dày đặc nên bắt được ngữ nghĩa. ColBERT giữ vector cho từng token và so khớp trễ, chính xác hơn nhưng tốn bộ nhớ hơn.}
+\note{Thời lượng: 1 phút. Câu hỏi cốt lõi của retriever: chấm điểm mức liên quan giữa câu hỏi và đoạn văn thế nào, để lấy ra top-K. Bài giảng chia ba họ. BM25 khớp theo mặt chữ. Vector retrieval như DPR nén cả đoạn thành một vector và khớp theo nghĩa. ColBERT giữ một vector cho mỗi token, khớp nghĩa ở mức chi tiết. Càng về sau càng chính xác nhưng càng tốn bộ nhớ. Ba slide tiếp theo đi vào từng loại.}
 \end{frame}
 
 % ------------------------------------------------------------------ 2.2
-\begin{frame}{2.2\quad Retriever nhanh và chậm}
+\begin{frame}{2.2\quad BM25: khớp theo từ}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.53\textwidth}
+\Sub{Cách chấm điểm}
+\begin{tikzpicture}[tok/.style={font=\fontsize{7}{8}\selectfont, draw=Rule, fill=white, rounded corners=2pt,
+                    inner sep=0.07cm, minimum width=1.0cm}]
+  \foreach \t/\h [count=\k from 0] in {1933/0.85, Warsaw/1.0, bao nhiêu/0.12, người/0.25, nói/0.3, Ba Lan/0.75} {
+    \node[tok] (t\k) at (\k*1.2,0) {\t};
+    \fill[Accent!70] ([xshift=-0.2cm,yshift=0.08cm]t\k.north) rectangle ++(0.4,\h*0.8);
+  }
+  \node[flowlabel, anchor=east] at (-0.6,0.45) {IDF};
+  \node[softpanel, anchor=north west, inner sep=0.15cm, text width=6.6cm, align=left,
+        font=\fontsize{7.5}{9.5}\selectfont] (d) at (-0.55,-0.4)
+    {…Theo điều tra năm \Hl{1933}, 833.500 \Hl{người} ở \Hl{Warsaw} \Hl{nói} tiếng \Hl{Ba Lan}…};
+  \node[anchor=north east, fill=AccentSoft, rounded corners=4pt, inner sep=0.12cm,
+        font=\HeavyFont\fontsize{7.5}{9}\selectfont, text=Accent] at ([yshift=-0.1cm]d.south east) {điểm BM25 cao};
+\end{tikzpicture}
+\end{column}
+\begin{column}{0.44\textwidth}
+\Sub{Khi thất bại: khác chữ}
+\begin{tikzpicture}
+  \node[flowbox, text width=4.7cm, align=left, font=\fontsize{7.5}{9.5}\selectfont] (q) {{\tracehead CÂU HỎI}\quad Ai là tác giả \emph{Truyện Kiều}?};
+  \node[softpanel, below=0.25cm of q, inner sep=0.15cm, text width=4.7cm, align=left,
+        font=\fontsize{7.5}{9.5}\selectfont] (p) {{\tracehead ĐOẠN CÓ ĐÁP ÁN}\quad Nguyễn Du viết \emph{Đoạn trường tân thanh}…};
+  \node[below=0.15cm of p, font=\HeavyFont\fontsize{7.5}{9}\selectfont, text=red!70!black, align=center]
+    {\ding{55}\ Không có từ chung → điểm $\approx 0$\\{\MediumFont\color{Muted}vocabulary mismatch}};
+\end{tikzpicture}
+\end{column}
+\end{columns}
+\vspace{0.3em}
+\begin{beamercolorbox}[wd=\linewidth,sep=0.4em]{block body}
+\centering\footnotesize
+$\displaystyle \text{BM25}(D,Q)=\sum_{t\in Q}\text{IDF}(t)\cdot\frac{f(t,D)\,(k_1+1)}{f(t,D)+k_1\big(1-b+b\,\frac{|D|}{\text{avgdl}}\big)}$\par\vspace{0.2em}
+{\color{Muted}\textbf{IDF}: từ hiếm nặng hơn \quad·\quad $\boldsymbol{k_1}$: lặp từ thì bão hoà \quad·\quad $\boldsymbol{b}$: chuẩn hoá độ dài đoạn}
+\end{beamercolorbox}
+\RagSrc{17}
+\note{Thời lượng: 1 phút 15 giây. BM25 chấm điểm theo số từ trùng giữa câu hỏi và đoạn văn, nhưng có ba tinh chỉnh. Thứ nhất, IDF: từ hiếm như Warsaw hay 1933 có trọng số cao, từ phổ biến như "bao nhiêu", "người" gần như không tính. Thứ hai, một từ lặp nhiều lần thì điểm tăng nhưng tăng chậm dần, nhờ tham số k1. Thứ ba, tham số b chuẩn hoá độ dài, để đoạn dài không được lợi chỉ vì nhiều chữ. Mỗi văn bản là một vector rất dài, mỗi chiều ứng với một từ, gần như toàn số 0, nên gọi là sparse; tìm kiếm bằng chỉ mục ngược nên rất nhanh và không cần huấn luyện. BM25 mạnh với tên riêng và mã hiếm. Điểm yếu là chỉ khớp đúng mặt chữ: hỏi "ai là tác giả Truyện Kiều" thì đoạn "Nguyễn Du viết Đoạn trường tân thanh" gần như không có từ chung, điểm bằng không. Đó là vấn đề vocabulary mismatch.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.3
+\begin{frame}{2.3\quad Dense retrieval: khớp theo nghĩa}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.55\textwidth}
+\Sub{Mã hoá thành vector}
+\begin{tikzpicture}[enc/.style={flowbox, fill=AccentSoft, draw=Accent, font=\HeavyFont\fontsize{7.5}{9}\selectfont, inner sep=0.1cm, minimum height=0.6cm},
+                    txt/.style={flowbox, font=\fontsize{7}{8.5}\selectfont, text width=1.85cm, align=left, inner sep=0.1cm}]
+  \node[txt] (q) at (0,1.05) {Ai là tác giả \emph{Truyện Kiều}?};
+  \node[txt] (p) at (0,0) {Nguyễn Du viết \emph{Đoạn trường tân thanh}…};
+  \node[enc, right=0.35cm of q] (eq) {BERT$_Q$};
+  \node[enc, right=0.35cm of p] (ep) {BERT$_P$};
+  \foreach \n/\y in {q/1.05,p/0} {
+    \foreach \i/\o in {0/80,1/35,2/60,3/20,4/90,5/45}
+      \fill[Accent!\o] ($(e\n.east)+(0.35+\i*0.2,-0.09)$) rectangle ++(0.16,0.18);
+  }
+  \node[font=\fontsize{7.5}{9}\selectfont] at ($(eq.east)+(0.9,0.3)$) {$h_q$};
+  \node[font=\fontsize{7.5}{9}\selectfont] at ($(ep.east)+(0.9,-0.32)$) {$h_p$};
+  \draw[flowarrow] (q) -- (eq); \draw[flowarrow] (p) -- (ep);
+  \node[circle, draw=Accent, fill=white, inner sep=1pt, font=\fontsize{8}{8}\selectfont] (dot) at ($(eq.east)+(2.15,-0.525)$) {$\cdot$};
+  \draw[Accent, line width=0.8pt] ($(eq.east)+(1.6,0)$) -- (dot);
+  \draw[Accent, line width=0.8pt] ($(ep.east)+(1.6,0)$) -- (dot);
+  \node[right=0.1cm of dot, font=\fontsize{7.5}{9}\selectfont] {$\text{sim}=h_q^{\top}h_p$};
+  \node[flowlabel, anchor=north west, align=left] at ([yshift=-0.12cm]p.south west)
+    {\textbf{offline:} mã hoá sẵn cả kho → index (FAISS)\\\textbf{online:} mỗi câu hỏi chỉ mã hoá 1 lần};
+\end{tikzpicture}
+\end{column}
+\begin{column}{0.42\textwidth}
+\Sub{Không gian vector}
+\begin{tikzpicture}[pt/.style={circle, fill=Muted!60, inner sep=1.6pt}, lab/.style={font=\fontsize{6.5}{7.5}\selectfont, text=Muted}]
+  \node[softpanel, minimum width=5.5cm, minimum height=2.7cm, anchor=south west] at (0,0) {};
+  \draw[Accent, dashed, line width=0.7pt] (1.85,1.7) circle (0.75);
+  \node[star, star points=5, fill=Accent, inner sep=1.6pt] (s) at (1.75,1.75) {};
+  \node[font=\HeavyFont\fontsize{6.5}{7.5}\selectfont, text=Accent, anchor=south] at (1.75,2.48) {tác giả Truyện Kiều?};
+  \node[circle, fill=PaperGreen, inner sep=1.8pt] (g) at (2.2,1.45) {};
+  \node[font=\HeavyFont\fontsize{6.5}{7.5}\selectfont, text=PaperGreen, anchor=north] at (2.2,0.98) {Nguyễn Du viết…};
+  \node[pt] at (4.5,2.4) {}; \node[lab, anchor=north] at (4.5,2.3) {Warsaw 1933};
+  \node[pt] at (4.3,0.8) {}; \node[lab, anchor=north] at (4.3,0.7) {Python list};
+  \node[pt] at (0.6,0.45) {}; \node[lab, anchor=west] at (0.7,0.45) {bão số 3};
+  \node[lab, anchor=south east, text=Accent] at (5.45,0.05) {top-$K$};
+\end{tikzpicture}\par\vspace{0.15em}
+{\footnotesize BM25 bỏ lỡ, dense \textbf{tìm được}: cùng nghĩa thì gần nhau.}
+\end{column}
+\end{columns}
+\vspace{-0.6em}
+\Takeaway{Hạn chế: cần dữ liệu huấn luyện; nén cả đoạn vào \textbf{một} vector dễ mất chi tiết.}
+\Source{CS224N Lecture 10 · slide 17 · DPR, Karpukhin et al. (2020)}
+\note{Thời lượng: 1 phút 15 giây. Dense retrieval dùng mạng neural mã hoá câu hỏi và đoạn văn thành vector dày đặc, khoảng 768 chiều. Hai câu cùng nghĩa sẽ có vector gần nhau dù khác chữ. Điểm liên quan là tích vô hướng giữa hai vector. Cách chạy chia hai giai đoạn: offline, mã hoá sẵn toàn bộ kho tài liệu và lưu vào index như FAISS; online, mỗi câu hỏi chỉ mã hoá một lần rồi tìm láng giềng gần nhất, đây chính là khối MIPS trong kiến trúc RAG. Ví dụ Truyện Kiều mà BM25 bỏ lỡ, giờ được tìm thấy vì hai câu nằm gần nhau trong không gian vector. Đại diện: DPR, Sentence-BERT và các embedding model hiện nay. Hạn chế: cần dữ liệu để huấn luyện encoder, và toàn bộ nghĩa của cả đoạn bị nén vào một vector nên dễ mất chi tiết, đôi khi kém BM25 với tên riêng hay mã hiếm.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.4
+\begin{frame}{2.4\quad ColBERT: late interaction ở mức token}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.6\textwidth}
+\begin{tikzpicture}[tk/.style={font=\fontsize{7}{8}\selectfont, text=Ink}]
+  \foreach \t [count=\k from 0] in {Warsaw, 1933, nói, Ba Lan} {
+    \pgfmathsetmacro{\x}{1.0+\k*1.8}
+    \node[tk, anchor=south] at (\x,2.75) {\t};
+    \foreach \c/\o in {0/80,1/40,2/65} \fill[Accent!\o] (\x-0.27+\c*0.19,2.5) rectangle ++(0.15,0.2);
+    \coordinate (q\k) at (\x,2.48);
+  }
+  \foreach \t [count=\k from 0] in {năm, 1933, 833.500, người, Warsaw, dùng, {tiếng Ba Lan}} {
+    \pgfmathsetmacro{\x}{\k*1.22}
+    \node[tk, anchor=north] at (\x,0.08) {\t};
+    \foreach \c/\o in {0/55,1/85,2/30} \fill[Navy!\o] (\x-0.27+\c*0.19,0.12) rectangle ++(0.15,0.2);
+    \coordinate (d\k) at (\x,0.34);
+  }
+  \foreach \i in {0,...,3} \foreach \j in {0,...,6} \draw[Muted, opacity=0.15] (q\i) -- (d\j);
+  \foreach \i/\j in {0/4, 1/1, 2/5, 3/6} \draw[Accent, line width=1.4pt] (q\i) -- (d\j);
+  \node[flowlabel, anchor=west] at (-0.3,3.45) {Câu hỏi: 1 vector / token};
+  \node[flowlabel, anchor=west] at (-0.3,-0.5) {Đoạn văn: 1 vector / token, \textbf{tính sẵn offline}};
+\end{tikzpicture}
+\end{column}
+\begin{column}{0.37\textwidth}
+\Sub{Chấm điểm: MaxSim}
+\vspace{-0.3em}
+\[ S(q,d)=\sum_{i\in q}\max_{j\in d}\ \mathbf{q}_i^{\top}\mathbf{d}_j \]
+\vspace{-0.2em}
+{\footnotesize Mỗi token câu hỏi tìm token khớp nhất trong đoạn (nét đậm), rồi cộng lại. Khớp cả chữ (\emph{Warsaw}) lẫn nghĩa (\emph{nói} ↔ \emph{dùng}).}
+\end{column}
+\end{columns}
+\vspace{-0.2em}
+\Takeaway{Chính xác hơn 1 vector/đoạn, nhưng index lớn: đoạn 100 token cần 100 vector.}
+\Source{CS224N Lecture 10 · slide 17 · Khattab \& Zaharia (2020)}
+\note{Thời lượng: 1 phút. ColBERT đứng giữa hai cách trên. Thay vì nén cả đoạn thành một vector, nó giữ một vector cho mỗi token. Khi chấm điểm, với mỗi token của câu hỏi, ta tìm token khớp nhất trong đoạn văn, gọi là MaxSim, rồi cộng các điểm đó lại. Trong hình, Warsaw khớp Warsaw, 1933 khớp 1933, nhưng "nói" khớp với "dùng", tức là khớp theo nghĩa. Gọi là late interaction vì câu hỏi và đoạn văn vẫn mã hoá riêng, nên vector token của tài liệu tính sẵn được; chúng chỉ tương tác ở bước cuối bằng phép MaxSim rất nhẹ. Nhờ vậy ColBERT vừa hiểu nghĩa vừa khớp được chi tiết như tên riêng. Cái giá là bộ nhớ: đoạn 100 token cần lưu 100 vector thay vì một; ColBERTv2 nén để giảm. Trong thực tế người ta hay kết hợp: hybrid BM25 cộng dense, rồi rerank top-K bằng mô hình chính xác hơn. Vì vậy chọn retriever theo chất lượng cần đạt, dữ liệu sẵn có và ngân sách độ trễ.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.5
+\begin{frame}{2.5\quad Retriever nhanh và chậm}
 \begin{center}
 \RagFig[width=0.74\linewidth]{p18_fig01.jpeg}
 \end{center}
@@ -215,7 +404,7 @@ Giữ vector từng token, so khớp trễ ở mức token (\emph{late interacti
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.31\textwidth}
 \Sub{Nhanh nhất \Dim{· (a)}}
-So vector (hoặc từ) đã \textbf{tính trước}.
+So vector (hoặc từ) đã \textbf{tính trước}. Vd. BM25, DPR.
 \end{column}
 \begin{column}{0.31\textwidth}
 \Sub{Lai \Dim{· (d)}}
@@ -227,31 +416,87 @@ Dùng LM chấm \textbf{từng cặp} câu hỏi–tài liệu.
 \end{column}
 \end{columns}
 \RagSrc{18}
-\note{Thời lượng: 1 phút. Đọc hình từ trái sang phải. Hình a: câu hỏi và tài liệu mã hoá độc lập, vector tài liệu tính trước nên rất nhanh. Hình b và c: câu hỏi và tài liệu tương tác với nhau, thậm chí cho cả hai qua BERT, nên chính xác nhưng phải chạy mô hình cho từng cặp, rất chậm. Hình d là late interaction của ColBERT: tính trước vector token của tài liệu, lúc truy vấn chỉ làm phép so khớp nhẹ, cân bằng giữa tốc độ và chất lượng.}
+\note{Thời lượng: 1 phút. Nhìn ba loại vừa rồi theo góc độ tốc độ. Hình a: câu hỏi và tài liệu mã hoá độc lập, vector tài liệu tính trước nên rất nhanh; BM25 và DPR thuộc nhóm này. Hình b và c: câu hỏi và tài liệu tương tác với nhau, thậm chí cho cả hai qua BERT, nên chính xác nhưng phải chạy mô hình cho từng cặp, rất chậm; thường chỉ dùng để rerank vài chục đoạn. Hình d là late interaction của ColBERT: tính trước vector token của tài liệu, lúc truy vấn chỉ làm phép so khớp nhẹ, cân bằng giữa tốc độ và chất lượng.}
 \end{frame}
 
-% ------------------------------------------------------------------ 2.3
-\begin{frame}{2.3\quad Có thể huấn luyện retriever cùng reader}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.55\textwidth}\centering
+% ------------------------------------------------------------------ 2.6
+\begin{frame}{2.6\quad Vì sao phải huấn luyện retriever?}
 \vspace{0.2em}
-\RagBox[width=\linewidth]{p19_fig01.png}
+\begin{center}
+\begin{tikzpicture}[node distance=0.5cm]
+  \node[flowbox, text width=2.2cm, font=\fontsize{7.5}{9}\selectfont] (q) {Ai là tác giả \emph{Truyện Kiều}?};
+  \node[flowbox, right=of q, fill=AccentSoft, draw=Accent, text width=1.9cm] (r) {\textbf{Retriever}\\{\scriptsize TF-IDF}};
+  \node[flowlabel, below=0.08cm of r] {công thức cố định};
+  \node[right=of r, minimum width=2.4cm, minimum height=1.25cm, inner sep=0] (k) {};
+  \foreach \i in {-1,0,1}
+    \node[draw=Rule, fill=Panel, rounded corners=2pt, minimum width=2.3cm, minimum height=0.34cm,
+          font=\fontsize{6.5}{7.5}\selectfont, text=Muted] at ($(k.center)+(0,-\i*0.42)$) {đoạn không liên quan};
+  \node[flowlabel, above=0.1cm of k, text=red!70!black] {\ding{55}\ top-$K$ không có đoạn đáp án};
+  \node[flowbox, right=of k, fill=AccentSoft, draw=Accent, text width=1.5cm] (g) {\textbf{Reader}};
+  \node[right=of g, fill=red!10, draw=red!60!black, rounded corners=5pt, inner sep=0.18cm,
+        font=\HeavyFont\footnotesize, text=red!70!black] (a) {Sai};
+  \draw[flowarrow] (q) -- (r); \draw[flowarrow] (r) -- (k);
+  \draw[flowarrow] (k) -- (g); \draw[flowarrow] (g) -- (a);
+  \node[flowlabel, below=0.08cm of g, align=center] {chỉ đọc những\\gì được đưa};
+\end{tikzpicture}
+\end{center}
+\vspace{0.2em}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\RagCard[1.1cm]{Retriever là “trần” của hệ thống}{Bỏ lỡ đoạn chứa đáp án thì reader giỏi đến đâu cũng trả lời sai.}
 \end{column}
-\begin{column}{0.42\textwidth}
-\Sub{Điểm truy xuất}
-BERT mã hoá câu hỏi và mỗi passage $b$; điểm là tích vô hướng $S(b,q)=h_q^{\top}h_b$.
-\vspace{0.4em}
-\Sub{Huấn luyện chung}
-Top-$K$ passage đưa vào reader; passage là biến ẩn.
-\Takeaway{Khó: kho rất lớn, vd. 21 triệu passage Wikipedia.}
+\begin{column}{0.48\textwidth}
+\RagCard[1.1cm]{TF-IDF là công thức cố định}{Chỉ khớp chữ (ví dụ Truyện Kiều), không học được từ dữ liệu câu hỏi–đáp án.}
+\end{column}
+\end{columns}
+\vspace{-0.2em}
+\Takeaway{Ý tưởng: để retriever \textbf{học từ chính tác vụ} QA.}
+\RagSrc{19}
+\note{Thời lượng: 45 giây. Nhìn lại pipeline retriever–reader. Reader chỉ đọc được những gì retriever đưa cho. Nếu top-K không chứa đoạn có đáp án, reader giỏi đến đâu cũng trả lời sai, nên retriever chính là trần của cả hệ thống. Vấn đề là TF-IDF là một công thức cố định: chỉ khớp chữ, như ví dụ Truyện Kiều ta đã thấy, và có bao nhiêu dữ liệu câu hỏi–đáp án cũng không tốt lên được. Ý tưởng tự nhiên: cho retriever học từ chính tác vụ hỏi đáp.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.7
+\begin{frame}{2.7\quad ORQA: huấn luyện chung retriever và reader}
+\begin{center}
+\begin{tikzpicture}[node distance=0.4cm,
+    enc/.style={flowbox, fill=AccentSoft, draw=Accent, font=\HeavyFont\fontsize{7.5}{9}\selectfont, inner sep=0.12cm},
+    sm/.style={flowbox, font=\fontsize{7.5}{9}\selectfont, inner sep=0.12cm}]
+  \node[sm, text width=1.9cm] (q) at (0,0.7) {Câu hỏi $q$};
+  \node[sm, text width=1.9cm] (b) at (0,-0.7) {Đoạn văn $b$\\{\scriptsize\color{Muted}biến ẩn}};
+  \node[enc, right=of q] (eq) {BERT$_Q$};
+  \node[enc, right=of b] (eb) {BERT$_B$};
+  \node[sm, right=0.9cm of $(eq.east)!0.5!(eb.east)$] (s) {$S(b,q)=h_q^{\top}h_b$};
+  \node[sm, right=of s] (k) {top-$K$};
+  \node[enc, right=of k] (r) {Reader};
+  \node[right=of r, fill=AccentSoft, rounded corners=5pt, inner sep=0.15cm,
+        font=\HeavyFont\fontsize{7.5}{9}\selectfont, text=Accent] (a) {Đáp án};
+  \draw[flowarrow] (q) -- (eq); \draw[flowarrow] (b) -- (eb);
+  \draw[flowarrow] (eq.east) -- node[above, font=\scriptsize]{$h_q$} (s.north west);
+  \draw[flowarrow] (eb.east) -- node[below, font=\scriptsize]{$h_b$} (s.south west);
+  \draw[flowarrow] (s) -- (k); \draw[flowarrow] (k) -- (r); \draw[flowarrow] (r) -- (a);
+  \draw[Accent, dashed, line width=1pt, -{Latex[length=2.2mm]}]
+    (a.north) -- ++(0,0.75) -| (eq.north)
+    node[pos=0.5, above, font=\MediumFont\fontsize{7}{8.5}\selectfont, text=Accent]
+      {gradient: đoạn giúp ra đáp án đúng → lần sau được chấm cao hơn};
+\end{tikzpicture}
+\end{center}
+\vspace{0.1em}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\RagCard[1.75cm]{Khó khăn}{Không ai gán nhãn đoạn nào đúng (biến ẩn). Kho $\sim$21 triệu đoạn: không thể chạy lại BERT cho tất cả sau mỗi bước.}
+\end{column}
+\begin{column}{0.48\textwidth}
+\RagCard[1.75cm]{Cách xử lý}{(1) Tiền huấn luyện bằng \emph{Inverse Cloze Task}.\\(2) Cố định BERT$_B$ và index, chỉ cập nhật BERT$_Q$.}
 \end{column}
 \end{columns}
 \Source{CS224N Lecture 10 · slide 19 · ORQA, Lee et al. (2019)}
-\note{Thời lượng: 1 phút. Thay vì dùng TF-IDF cố định, ta huấn luyện retriever. Ý tưởng của ORQA: mã hoá câu hỏi và từng passage bằng BERT, điểm là tích vô hướng, lấy top-K cho reader và huấn luyện chung. Khó khăn: passage là biến ẩn trên một không gian khổng lồ, khoảng 21 triệu passage Wikipedia, nên không thể tính trên toàn bộ ở mỗi bước.}
+\note{Thời lượng: 1 phút 15 giây. ORQA của Lee và cộng sự là một trong những công trình đầu tiên làm điều đó. Câu hỏi và từng đoạn văn được mã hoá bằng BERT, điểm liên quan là tích vô hướng giữa hai vector. Lấy top-K đưa cho reader, rồi huấn luyện cả hai cùng lúc, chỉ bằng cặp câu hỏi và đáp án. Không ai gán nhãn đoạn nào là đúng, nên đoạn văn là biến ẩn; mô hình tự học rằng đoạn nào giúp reader ra đáp án đúng thì lần sau được chấm điểm cao hơn. Cái khó là kho có khoảng 21 triệu đoạn, không thể chạy lại BERT cho tất cả sau mỗi bước. ORQA xử lý bằng hai cách: tiền huấn luyện retriever bằng một tác vụ tự giám sát, lấy một câu rồi tìm lại đoạn văn chứa nó; sau đó giữ cố định phần mã hoá tài liệu và index, chỉ cập nhật phần mã hoá câu hỏi. RAG mà ta thấy ở slide 1.6 cũng làm đúng như vậy. Slide sau, DPR cho thấy thậm chí không cần huấn luyện chung phức tạp như vậy.
+
+(Dự phòng khi bị hỏi "TF-IDF không đủ à?": đủ khi câu hỏi dùng đúng chữ trong tài liệu, như open-domain SQuAD, nơi BM25 còn thắng ORQA; với tên riêng, mã hiếm; hoặc khi không có dữ liệu huấn luyện. Thực tế hay kết hợp BM25 với dense rồi rerank.)}
 \end{frame}
 
-% ------------------------------------------------------------------ 2.4
-\begin{frame}{2.4\quad DPR: chỉ cần cặp câu hỏi–đáp án}
+% ------------------------------------------------------------------ 2.8
+\begin{frame}{2.8\quad DPR: chỉ cần cặp câu hỏi–đáp án}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.36\textwidth}
 \begin{itemize}\tightlist
@@ -267,7 +512,19 @@ Top-$K$ passage đưa vào reader; passage là biến ẩn.
 \end{column}
 \end{columns}
 \Source{CS224N Lecture 10 · slide 20 · Karpukhin et al. (2020)}
-\note{Thời lượng: 1 phút 15 giây. DPR đơn giản hoá: không cần huấn luyện chung với reader, chỉ dùng cặp câu hỏi và đáp án. Hai BERT encoder độc lập nên vector passage có thể tính trước, giữ tốc độ nhanh. Đồ thị bên phải: đường BM25 nằm dưới, còn chỉ với 1 nghìn cặp huấn luyện DPR đã vượt BM25, và càng nhiều dữ liệu càng tốt. Kết luận của bài giảng: retriever huấn luyện được vượt xa IR truyền thống.}
+\note{Thời lượng: 2 phút.
+
+Slide trước, ORQA cho thấy huấn luyện retriever thì tốt hơn TF-IDF, nhưng cách làm phức tạp: phải tiền huấn luyện thêm, rồi huấn luyện chung với reader, đoạn văn là biến ẩn. DPR hỏi ngược lại: có cần phức tạp vậy không? Câu trả lời là không. Chỉ cần huấn luyện riêng retriever, trực tiếp bằng cặp câu hỏi và đáp án.
+
+Hình bên trái là kiến trúc: hai BERT riêng biệt. BERT Q mã hoá câu hỏi thành vector, BERT P mã hoá đoạn văn thành vector, điểm liên quan là tích vô hướng. Dùng hai encoder riêng vì câu hỏi ngắn, đoạn văn dài, mỗi bên nên học cách mã hoá riêng. Chỉ dùng tích vô hướng để vector đoạn văn tính sẵn được: cả 21 triệu đoạn mã hoá một lần, lưu vào index; khi có câu hỏi chỉ chạy BERT Q một lần rồi tìm tích vô hướng lớn nhất. Đây chính là khối MIPS trong RAG.
+
+Huấn luyện thế nào? Mỗi câu hỏi cần một đoạn đúng, là đoạn chứa đáp án, và các đoạn sai. Đoạn sai lấy từ hai nguồn. Thứ nhất, trong cùng một batch, đoạn đúng của câu hỏi này làm đoạn sai cho các câu hỏi khác, không tốn thêm chi phí. Thứ hai, hard negative từ BM25: đoạn trùng nhiều chữ với câu hỏi nhưng không chứa đáp án, để mô hình học phân biệt giống chữ với đúng ý. Hàm loss kéo đoạn đúng lên và đẩy đoạn sai xuống. Không cần reader, không cần biến ẩn, chỉ là học có giám sát thông thường.
+
+Đồ thị bên phải: trục hoành là số đoạn lấy về, trục tung là tỉ lệ câu hỏi có đáp án nằm trong các đoạn đó. Chỉ với 1.000 cặp huấn luyện, DPR đã vượt BM25, và càng nhiều dữ liệu càng tốt. Trên Natural Questions, top-20 tăng từ 59 lên 78 phần trăm, và độ chính xác cuối cùng của cả hệ thống tăng từ 32,6 lên 41,5.
+
+DPR là retriever nền tảng cho phần còn lại của bài: retriever của RAG chính là DPR, và FiD ở phần sau là DPR cộng T5. Các embedding model ngày nay vẫn đi theo đúng công thức này.
+
+(Dự phòng khi bị hỏi: top-100 BM25 73,7 phần trăm so với DPR 85,4 phần trăm; "toàn bộ" trên đồ thị là khoảng 59 nghìn cặp; reader của DPR là một BERT trích span riêng.)}
 \end{frame}
 
 %=======================================================================
@@ -521,6 +778,7 @@ Chính các trích dẫn cũng do LLM sinh ra, nên cũng có thể bị \emph{�
 \begin{column}{0.48\textwidth}
 \begin{itemize}\setlength{\itemsep}{0.3em}
 \item Yang, D. (2026). \emph{CS224N Lecture 10: RAG and Language Agents}. Stanford University, slide 12–28.
+\item Rajpurkar et al. (2016). \emph{SQuAD: 100,000+ Questions for Machine Comprehension of Text}.
 \item Chen et al. (2017). \emph{Reading Wikipedia to Answer Open-Domain Questions} (DrQA).
 \item Lee et al. (2019). \emph{Latent Retrieval for Weakly Supervised Open Domain Question Answering} (ORQA).
 \item Karpukhin et al. (2020). \emph{Dense Passage Retrieval for Open-Domain Question Answering}.
