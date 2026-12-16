@@ -1,7 +1,7 @@
 %=======================================================================
 %  main_uit.tex - CS222 RAG cơ bản, giao diện UIT
 %  FILE NÀY CHỈ GIỮ: theme, màu, tên nhóm/tiêu đề, agenda, thứ tự các part.
-%  Nội dung + kịch bản nằm trong parts/01_*.tex, 02_*.tex, 03_*.tex
+%  Nội dung + kịch bản nằm trong parts/04_rag.tex
 %  Nền TikZ và font Be Vietnam Pro được đóng gói để build trên Overleaf.
 %  Compile with XeLaTeX (twice):  xelatex main_uit.tex
 %=======================================================================
@@ -204,12 +204,15 @@
   \fi
   \par\nointerlineskip\vspace{0.14cm}%
   \noindent{\color{Accent}\rule{0.9cm}{1.6pt}}{\color{Rule}\rule[0.2pt]{\dimexpr\linewidth-2.2cm\relax}{0.6pt}}%
-  \par\nointerlineskip\vspace{-0.3cm}}
+  \par\nointerlineskip\vspace{0.3cm}}
 \setbeamertemplate{footline}{}
 
 % Hình cắt từ slide CS224N (figure/cs224n/pNN_*.png). Dùng: \CSbox[height=4cm]{p34_reason_to_act}
 \newcommand{\CSbox}[2][]{\begingroup\setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.4pt}%
   \fcolorbox{Rule}{white}{\includegraphics[keepaspectratio,#1]{figure/cs224n/#2}}\endgroup}
+% Ảnh chụp màn hình có viền mảnh. Dùng: \RagBox[height=4cm]{p27_fig01.png}
+\newcommand{\RagBox}[2][]{\begingroup\setlength{\fboxsep}{2pt}\setlength{\fboxrule}{0.5pt}%
+  \fcolorbox{Rule}{white}{\includegraphics[keepaspectratio,#1]{figure/rag/#2}}\endgroup}
 % ---------------------------- Helpers used by parts/*.tex --------------
 \newcommand{\tightlist}{\setlength{\itemsep}{0.3em}\setlength{\parskip}{0.1em}}
 
@@ -223,7 +226,7 @@
   \includegraphics[width=#3,height=#1\textheight,keepaspectratio]{figure/deck/#2}}
 
 \newcommand{\Label}[1]{{\MediumFont\fontsize{7.5}{9}\selectfont\color{Muted}\Track{\MakeUppercase{#1}}}}
-\newcommand{\Sub}[1]{{\HeavyFont\color{Accent}#1}\par\vspace{0.2em}}
+\newcommand{\Sub}[1]{\par{\HeavyFont\color{Accent}#1}\par\vspace{0.2em}}
 \newcommand{\Source}[1]{%
   \begin{tikzpicture}[remember picture, overlay, shift={(current page.south west)}]
     \node[anchor=south east, align=right, text width=8.0cm, text=Muted,
@@ -329,7 +332,7 @@
     \node[text=Navy, font=\BlackFont\fontsize{38}{42}\selectfont]
       at (8,5.75) {RAG cơ bản};
     \node[text=Accent, font=\MediumFont\fontsize{15}{18}\selectfont]
-      at (8,4.72) {Retrieval-Augmented Generation · 20 phút};
+      at (8,4.72) {Retrieval-Augmented Generation};
     \shade[left color=Accent, right color=LineBlue] (7.1,4.12) rectangle (8.9,4.17);
 
     % info row
@@ -343,19 +346,27 @@
 \end{frame}}
 
 %----------------------------------------------------------------------- 2
-
-
-
-%----------------------------------------------------------------------- 2
 {\def\BgMode{agenda}
 \begin{frame}[plain]
   \begin{tikzpicture}[remember picture, overlay, shift={(current page.south west)}]
-    \node[anchor=west, text=Navy, font=\BlackFont\fontsize{25}{30}\selectfont, text width=11cm]
-      at (2.15,6.45) {RAG: từ câu hỏi đến câu trả lời có nguồn};
-    \node[anchor=west, text=Accent, font=\MediumFont\fontsize{12}{15}\selectfont, text width=10.8cm, align=left]
-      at (2.15,5.45) {\textbf{20 phút}\quad\textbullet\quad Retriever–reader \quad\textbullet\quad DPR và generator\quad\textbullet\quad Giới hạn context\quad\textbullet\quad Trích dẫn và kiểm chứng};
+    \node[text=Navy, font=\HeavyFont\fontsize{22}{26}\selectfont] at (8,7.72) {Nội dung};
+    \shade[left color=Accent, right color=LineBlue] (7.45,7.12) rectangle (8.55,7.17);
+    \foreach \t/\tag [count=\k] in {
+        Bài toán và kiến trúc RAG/slide 12--16,
+        Retriever: tìm đoạn văn liên quan/slide 17--20,
+        Generator và giới hạn context/slide 21--24,
+        Tìm kiếm web và trích dẫn/slide 25--28} {
+      \pgfmathsetmacro{\y}{6.05-0.98*(\k-1)}
+      \fill[white, opacity=0.92, rounded corners=6pt] (2.9,\y-0.38) rectangle (13.1,\y+0.38);
+      \draw[Rule, rounded corners=6pt] (2.9,\y-0.38) rectangle (13.1,\y+0.38);
+      \fill[Accent] (3.4,\y) circle (0.24);
+      \node[text=white, font=\HeavyFont\fontsize{10}{10}\selectfont] at (3.4,\y) {\k};
+      \node[anchor=west, text=Ink, font=\MediumFont\fontsize{11}{14}\selectfont] at (3.9,\y) {\t};
+      \node[anchor=east, fill=AccentSoft, text=Accent, rounded corners=6pt, inner xsep=0.22cm,
+            inner ysep=0.09cm, font=\MediumFont\fontsize{7.5}{9}\selectfont] at (12.85,\y) {\tag};
+    }
   \end{tikzpicture}
-  \note{Thời lượng: 30 giây. Giới thiệu các mạch nội dung: kiến trúc, retriever, context, rồi kiểm chứng câu trả lời.}
+  \note{Thời lượng: 20 giây. Bài gồm bốn phần: bài toán và kiến trúc RAG, cách xây retriever, generator cùng giới hạn của context, cuối cùng là tìm kiếm web và kiểm chứng trích dẫn.}
 \end{frame}}
 
 \input{parts/04_rag}

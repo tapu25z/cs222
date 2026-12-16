@@ -1,341 +1,541 @@
-% RAG focus section, based on CS224N Lecture 10 slides 13–28
+%=======================================================================
+%  RAG cơ bản: dựa trên CS224N 2026 Lecture 10, slide 12–28
+%  Bố cục: 4 phần, mỗi phần mở bằng \SectionSlide.
+%=======================================================================
 \newcommand{\RagFig}[2][height=4cm]{\includegraphics[keepaspectratio,#1]{figure/rag/#2}}
 \newcommand{\RagSrc}[1]{\Source{CS224N Lecture 10 · slide #1}}
-\section{Question answering and RAG}
+% Thẻ có chiều cao cố định để các cột thẳng hàng: \RagCard[cao]{Tiêu đề}{Nội dung}
+\newcommand{\RagCard}[3][2.4cm]{%
+  \begin{tikzpicture}
+    \node[softpanel, inner sep=0.25cm, anchor=north west] {%
+      \begin{minipage}[t][#1][t]{\dimexpr\linewidth-0.5cm\relax}\raggedright
+        \PanelTitle{#2}\par\vspace{0.3em}\footnotesize #3
+      \end{minipage}};
+  \end{tikzpicture}}
+% Ô số liệu: \RagStat{giá trị}{mô tả}
+\newcommand{\RagStat}[2]{%
+  \begin{tikzpicture}
+    \node[fill=AccentSoft, rounded corners=5pt, inner xsep=0.3cm, inner ysep=0.18cm,
+          align=center, text width=2.6cm]
+      {{\HeavyFont\fontsize{16}{18}\selectfont\color{Accent}#1}\\[0.1em]
+       {\MediumFont\fontsize{7.5}{9}\selectfont\color{Muted}#2}};
+  \end{tikzpicture}}
 
-% 1. Retrieval augmentation
-\begin{frame}{RAG: truy xuất tri thức khi cần}
+%=======================================================================
+\section{Bài toán và kiến trúc RAG}
+%=======================================================================
+\SectionSlide{1. Bài toán và kiến trúc RAG}{}{%
+  \large\renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}l@{\hspace{0.7em}}l@{}}
+    {\color{Cyan}\textbf{1.1}} & \color{white}\textbf{Open-domain QA}\\
+    {\color{Cyan}\textbf{1.2}} & \color{white}\textbf{Retrieval augmentation}\\
+    {\color{Cyan}\textbf{1.3}} & \color{white}\textbf{Vì sao cần truy xuất}\\
+    {\color{Cyan}\textbf{1.4}} & \color{white}\textbf{Khung Retriever–Reader}\\
+    {\color{Cyan}\textbf{1.5}} & \color{white}\textbf{Kiến trúc RAG}
+  \end{tabular}}
+
+% ------------------------------------------------------------------ 1.1
+\begin{frame}{1.1\quad Open-domain QA: không có sẵn đoạn văn}
+\begin{center}
+\begin{tikzpicture}[node distance=0.9cm, baseline]
+  \node[flowbox, minimum width=2.6cm] (q) {Câu hỏi $Q$};
+  \node[softpanel, right=of q, minimum width=3.0cm, minimum height=1.2cm] (kb) {};
+  \node at ([xshift=-0.6cm]kb.center) {\RagFig[height=0.95cm]{p13_fig117_alpha.png}};
+  \node at ([xshift=0.7cm]kb.center) {\RagFig[height=0.95cm]{p13_fig01.jpeg}};
+  \node[flowbox, right=of kb, minimum width=2.6cm] (a) {Câu trả lời $A$};
+  \draw[flowarrow] (q) -- (kb);
+  \draw[flowarrow] (kb) -- (a);
+  \node[flowlabel, below=0.12cm of kb] {kho tài liệu lớn, vd. Wikipedia};
+\end{tikzpicture}
+\end{center}
+\vspace{-0.3em}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.42\textwidth}
-\Sub{Câu hỏi mở}
-Không biết trước tài liệu nào chứa đáp án. Kho có thể là Wikipedia hoặc tập tài liệu chuyên ngành.
-\vspace{0.6em}
-\Sub{Luồng xử lý}
-Retriever tìm các đoạn liên quan. Reader hoặc LLM dùng chúng để trả lời.
+\begin{column}{0.48\textwidth}
+\RagCard[1.55cm]{Reading comprehension}{Đoạn văn chứa đáp án \textbf{được cho sẵn}. Mô hình chỉ cần đọc và trích xuất (vd. SQuAD).}
 \end{column}
-\begin{column}{0.56\textwidth}
-\centering
-\RagFig[height=1.3cm]{p13_fig01.jpeg}\quad
-\RagFig[height=0.9cm]{p13_fig114_alpha.png}\quad
-\RagFig[height=2.5cm]{p13_fig03.jpeg}\quad
-\RagFig[height=0.9cm]{p13_fig117_alpha.png}
+\begin{column}{0.48\textwidth}
+\RagCard[1.55cm]{Open-domain QA}{Chỉ có một \textbf{kho tài liệu lớn}. Không biết đáp án nằm ở đâu, phải tự tìm rồi mới trả lời.}
 \end{column}
 \end{columns}
-\Takeaway{Thay vì yêu cầu mô hình nhớ mọi thứ, hãy tìm bằng chứng phù hợp cho câu hỏi hiện tại.}
-\RagSrc{13}
-\note{Thời lượng: 1 phút. Mở bằng câu hỏi về cư dân Warsaw năm 1933. Ta không biết câu trả lời nằm ở đâu trong kho. RAG tìm trang liên quan rồi đưa nội dung đó vào bước đọc và trả lời. Hình giữ lại biểu tượng Wikipedia, trang được truy xuất, kính lúp và cụm bánh răng trong slide nguồn.}
+\Takeaway{Khó hơn nhưng thực tế hơn hệ \emph{closed-domain} (miền hẹp như y tế).}
+\RagSrc{12}
+\note{Thời lượng: 1 phút. Trước RAG, bài toán đọc hiểu như SQuAD luôn cho sẵn đoạn văn chứa đáp án. Open-domain QA bỏ giả định đó: ta chỉ có một kho rất lớn như Wikipedia và phải tự tìm chỗ chứa đáp án. Đây là bài toán khó hơn nhưng giống tình huống thực tế hơn, và là động lực cho toàn bộ phần RAG.}
 \end{frame}
 
-% 2. Why retrieval
-\begin{frame}{Truy xuất khắc phục ba giới hạn của LLM}
+% ------------------------------------------------------------------ 1.2
+\begin{frame}{1.2\quad Retrieval augmentation: tìm trước, đọc sau}
+\begin{center}
+\begin{tikzpicture}[node distance=0.42cm]
+  \node[flowbox, text width=2.2cm, font=\scriptsize] (q) {How many of Warsaw's inhabitants spoke Polish in 1933?};
+  \node[softpanel, right=of q, minimum width=2.0cm, minimum height=2.2cm] (ret) {};
+  \node at ([yshift=0.22cm]ret.center) {\RagFig[height=1.15cm]{p13_fig01.jpeg}};
+  \node[font=\HeavyFont\footnotesize, text=Navy] at ([yshift=0.32cm]ret.south) {Retriever};
+  \node[right=of ret, inner sep=0] (doc) {\RagBox[height=2.1cm]{p13_fig03.jpeg}};
+  \node[softpanel, right=of doc, minimum width=2.0cm, minimum height=2.2cm] (rd) {};
+  \node at ([yshift=0.22cm]rd.center) {\RagFig[height=1.0cm]{p13_fig117_alpha.png}};
+  \node[font=\HeavyFont\footnotesize, text=Navy] at ([yshift=0.32cm]rd.south) {Reader};
+  \node[right=of rd, fill=AccentSoft, rounded corners=5pt, inner sep=0.22cm,
+        font=\HeavyFont\fontsize{12}{14}\selectfont, text=Accent] (a) {833{,}500};
+  \draw[flowarrow] (q) -- (ret);
+  \draw[flowarrow] (ret) -- (doc);
+  \draw[flowarrow] (doc) -- (rd);
+  \draw[flowarrow] (rd) -- (a);
+  \node[flowlabel, below=0.1cm of doc] {trang “Warsaw” được truy xuất};
+\end{tikzpicture}
+\end{center}
+\vspace{0.1em}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.43\textwidth}
-\begin{itemize}\tightlist
-\item Mô hình có thể thiếu kiến thức mới hoặc riêng của tổ chức.
-\item Cập nhật kho tài liệu dễ hơn huấn luyện lại mô hình.
-\item Đoạn nguồn giúp người đọc kiểm tra câu trả lời.
-\end{itemize}
-\Takeaway{Retrieval đưa thông tin phù hợp vào ngữ cảnh đúng lúc.}
+\begin{column}{0.48\textwidth}
+\Sub{Document Retriever}
+Tìm trong Wikipedia vài bài viết có khả năng chứa đáp án.
 \end{column}
-\begin{column}{0.54\textwidth}\centering
-\RagFig[width=\linewidth]{p14_fig01.jpeg}
+\begin{column}{0.48\textwidth}
+\Sub{Document Reader}
+Đọc các bài viết đó và trích ra đáp án \textbf{833{,}500}.
 \end{column}
 \end{columns}
-\RagSrc{14}
-\note{Thời lượng: 1 phút. Nhấn mạnh tính cập nhật và khả năng kiểm chứng. Hình minh hoạ chuỗi: vấn đề, kho tài liệu, retriever, passage, reader và câu trả lời.}
+\Source{CS224N Lecture 10 · slide 13 · DrQA, Chen et al. (2017)}
+\note{Thời lượng: 1 phút. Ví dụ kinh điển của hệ DrQA. Câu hỏi: năm 1933 Warsaw có bao nhiêu cư dân nói tiếng Ba Lan. Bước một, retriever tìm trong Wikipedia và lấy về trang Warsaw. Bước hai, reader đọc trang đó và trích ra con số 833.500. Toàn bộ RAG về sau đều giữ cấu trúc hai bước này.}
 \end{frame}
 
-% 3. Retriever-reader
-\begin{frame}{Retriever chọn đoạn; reader trả lời}
-\begin{block}{Bài toán}
-Đầu vào: kho tài liệu $\mathcal{D}=\{D_1,\ldots,D_N\}$ và câu hỏi $Q$. Đầu ra: câu trả lời $A$.
-\end{block}
+% ------------------------------------------------------------------ 1.3
+\begin{frame}{1.3\quad Vì sao dùng truy xuất thay vì bắt LM nhớ hết?}
+Thay vì bắt LM ghi nhớ mọi thứ, hãy đưa nội dung liên quan vào \textbf{đúng lúc cần} (\emph{just-in-time}) bằng retrieval/search.
 \vspace{0.4em}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.46\textwidth}
-\begin{beamercolorbox}[wd=\linewidth,sep=0.65em]{block body}
-\PanelTitle{Retriever}\\[0.4em]
-$f(\mathcal{D},Q)\rightarrow P_1,\ldots,P_K$\\
-Chọn $K$ đoạn có điểm liên quan cao. Ví dụ: BM25 hoặc bộ truy xuất vector.
-\end{beamercolorbox}
+\begin{column}{0.48\textwidth}
+\RagCard[1.0cm]{Dynamic}{Dễ cập nhật, thêm tài liệu vào kho mà không huấn luyện lại mô hình.}
 \end{column}
-\begin{column}{0.46\textwidth}
-\begin{beamercolorbox}[wd=\linewidth,sep=0.65em]{block body}
-\PanelTitle{Reader}\\[0.4em]
-$g(Q,\{P_1,\ldots,P_K\})\rightarrow A$\\
-Đọc các đoạn để trích xuất hoặc sinh đáp án.
-\end{beamercolorbox}
-\end{column}
-\end{columns}
-\vspace{0.5em}
-Reader có thể là mô hình QA huấn luyện sẵn hoặc LLM zero-shot.
-\RagSrc{15}
-\note{Thời lượng: 1 phút. Giải thích D, Q, P và A. K được chọn trước, ví dụ 100 trong slide gốc. Tách riêng vai trò truy xuất và vai trò đọc để sau này đánh giá từng bước.}
-\end{frame}
-
-% 4. RAG architecture
-\begin{frame}{RAG ghép retriever với generator}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.31\textwidth}
-\Sub{Retriever}
-Mã hoá câu hỏi và chọn các passage có điểm phù hợp.
-\vspace{0.7em}
-\Sub{Generator}
-Đọc câu hỏi cùng các passage, rồi sinh câu trả lời.
-\end{column}
-\begin{column}{0.67\textwidth}\centering
-\RagFig[width=\linewidth,height=0.60\textheight]{p16_fig01.png}
-\end{column}
-\end{columns}
-\vspace{0.2em}
-\small REALM, DPR, ORQA và RAG là những hướng nghiên cứu liên quan.
-\RagSrc{16}
-\note{Thời lượng: 1 phút. Mô tả kiến trúc RAG trong Lewis et al. 2021: retriever tạo phân phối trên passage, generator tổng hợp đáp án có điều kiện trên passage. Hình có chi tiết huấn luyện end-to-end.}
-\end{frame}
-
-% 5. Retriever types
-\begin{frame}{Ba cách tìm passage liên quan}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.32\textwidth}\PanelTitle{BM25}\par\vspace{0.4em}
-Khớp từ khoá và tần suất thuật ngữ.\\[0.5em]
-\Dim{Nhanh, không cần dữ liệu huấn luyện theo tác vụ.}
-\end{column}
-\begin{column}{0.32\textwidth}\PanelTitle{DPR / vector}\par\vspace{0.4em}
-So sánh vector câu hỏi với vector passage.\\[0.5em]
-\Dim{Tìm quan hệ ngữ nghĩa ngay cả khi ít trùng từ.}
-\end{column}
-\begin{column}{0.32\textwidth}\PanelTitle{ColBERT}\par\vspace{0.4em}
-Tương tác token ở mức chi tiết.\\[0.5em]
-\Dim{Lập chỉ mục trước để giữ tốc độ truy vấn.}
-\end{column}
-\end{columns}
-\vfill
-\Takeaway{Chọn retriever theo chất lượng, dữ liệu sẵn có và ngân sách độ trễ.}
-\RagSrc{17}
-\note{Thời lượng: 1 phút. BM25 là tìm kiếm thưa dựa trên khớp từ. DPR mã hoá dày đặc. ColBERT dùng tương tác token trễ kết hợp document index. Đây là các họ mô hình minh hoạ trong bài giảng.}
-\end{frame}
-
-% 6. Fast and slow retrieval
-\begin{frame}{Tốc độ phụ thuộc cách tính điểm}
-\RagFig[width=\linewidth,height=0.57\textheight]{p18_fig01.jpeg}
-\vspace{0.4em}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.48\textwidth}\Sub{Nhanh}So khớp từ hoặc vector đã tính trước.\end{column}
-\begin{column}{0.48\textwidth}\Sub{Chậm hơn}Dùng LM để chấm từng cặp truy vấn–đoạn.\end{column}
-\end{columns}
-\RagSrc{18}
-\note{Thời lượng: 1 phút. Đọc sơ đồ từ representation-based similarity đến late interaction. Tính điểm bằng biểu diễn đã tiền tính thường nhanh hơn dùng LM để chấm từng cặp. ColBERT tạo điểm cân bằng bằng index tài liệu.}
-\end{frame}
-
-% 7. Training retriever
-\begin{frame}{Có thể huấn luyện retriever cùng reader}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.62\textwidth}\centering
-\RagFig[width=\linewidth,height=0.55\textheight]{p19_fig01.png}
-\end{column}
-\begin{column}{0.35\textwidth}
-Mã hoá mỗi passage thành vector. Điểm liên quan là tích vô hướng giữa vector câu hỏi và passage.
-\vspace{0.8em}
-\Takeaway{Khó khăn: kho có thể có hàng chục triệu passage.}
-\end{column}
-\end{columns}
-\RagSrc{19}
-\note{Thời lượng: 1 phút. Mô tả huấn luyện chung retriever và reader. Mô hình hoá truy xuất qua passage ẩn khó vì kho rất lớn, ví dụ 21 triệu passage Wikipedia tiếng Anh.}
-\end{frame}
-
-% 8. DPR
-\begin{frame}{DPR học từ cặp câu hỏi–đáp án}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.42\textwidth}\centering
-\RagFig[width=\linewidth,height=0.47\textheight]{p20_fig02.png}
-\end{column}
-\begin{column}{0.56\textwidth}\centering
-\RagFig[width=\linewidth,height=0.48\textheight]{p20_fig01.png}
+\begin{column}{0.48\textwidth}
+\RagCard[1.0cm]{Interpretable}{LM trỏ tới tài liệu đã truy xuất để người dùng kiểm chứng (trích dẫn).}
 \end{column}
 \end{columns}
 \vspace{0.3em}
-Hai BERT encoder tạo vector $q$ và $p$, sau đó xếp passage theo $sim(q,p)$.\
-\textbf{Kết quả bài báo:} DPR vượt các mô hình IR truyền thống trên open-domain QA.
-\RagSrc{20}
-\note{Thời lượng: 1 phút 15 giây. Chỉ vào hai encoder BERT và điểm tương đồng. Đồ thị cho thấy độ chính xác top-k tăng khi retriever có thêm dữ liệu huấn luyện. Không khái quát con số ngoài thiết lập của bài báo.}
+\begin{center}
+\RagFig[width=0.8\linewidth]{p14_fig01.jpeg}
+\end{center}
+\RagSrc{14}
+\note{Thời lượng: 1 phút. Ý chính: không bắt mô hình nhớ mọi thứ trong tham số, mà cung cấp nội dung liên quan đúng lúc. Hai lợi ích bài giảng nêu: Dynamic, nghĩa là muốn cập nhật kiến thức chỉ cần thêm tài liệu vào kho; Interpretable, nghĩa là mô hình có thể chỉ ra tài liệu nào hỗ trợ câu trả lời. Hình dưới: câu hỏi về cơ chế bảo vệ hệ tiêu hoá, retriever lấy đoạn về axit dạ dày, reader trả lời gastric acid and proteases kèm trích dẫn.}
 \end{frame}
 
-% 9. Generative RAG and FiD
-\begin{frame}{Generator sinh đáp án thay vì chỉ trích xuất span}
+% ------------------------------------------------------------------ 1.4
+\begin{frame}{1.4\quad Khung Retriever–Reader}
+\begin{beamercolorbox}[wd=\linewidth,sep=0.45em]{block body}
+\textbf{Đầu vào:} kho $\mathcal{D}=\{D_1,\ldots,D_N\}$ và câu hỏi $Q$.\qquad \textbf{Đầu ra:} chuỗi đáp án $A$.
+\end{beamercolorbox}
+\vspace{0.35em}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.42\textwidth}
-Các passage retrieved được đưa vào mô hình sinh.\\[0.8em]
-Fusion-in-Decoder mã hoá mỗi passage riêng, rồi decoder kết hợp thông tin để sinh câu trả lời.
-\vspace{0.5em}
-\Takeaway{FiD = DPR + T5.}
+\begin{column}{0.48\textwidth}
+\RagCard[2.2cm]{Retriever\quad $f(\mathcal{D},Q)\rightarrow P_1,\ldots,P_K$}{%
+Chọn $K$ đoạn liên quan nhất; $K$ định trước, vd. $100$.\par\vspace{0.3em}
+\Dim{DrQA: mô hình TF-IDF thưa, cố định.}}
 \end{column}
-\begin{column}{0.56\textwidth}\centering
-\RagFig[width=\linewidth,height=0.48\textheight]{p21_fig05.jpeg}\\[0.4em]
-\RagFig[width=0.82\linewidth,height=0.30\textheight]{p21_fig01.png}
+\begin{column}{0.48\textwidth}
+\RagCard[2.2cm]{Reader\quad $g(Q,\{P_1,\ldots,P_K\})\rightarrow A$}{%
+Một bài toán đọc hiểu trên $K$ đoạn đã chọn.\par\vspace{0.3em}
+\Dim{Mô hình neural học trên SQuAD, hoặc LLM zero-shot.}}
 \end{column}
 \end{columns}
-\RagSrc{21}
-\note{Thời lượng: 1 phút 15 giây. Giải thích vì sao sinh có lợi thế khi đáp án không xuất hiện nguyên văn trong một passage. FiD mã hoá từng passage rồi gộp ở decoder. Hình trên là pipeline và ví dụ generative QA.}
+\Takeaway{Tách hai vai trò để biết lỗi nằm ở bước tìm hay bước đọc.}
+\RagSrc{15}
+\note{Thời lượng: 1 phút 15 giây. Hình thức hoá bài toán: kho D gồm N tài liệu, câu hỏi Q, đầu ra A. Retriever f nhận kho và câu hỏi, trả về K đoạn; K cố định trước, ví dụ 100. Reader g nhận câu hỏi và K đoạn, trả về đáp án, tức là một bài toán đọc hiểu. Trong DrQA, retriever chỉ là TF-IDF cố định; reader có thể huấn luyện trên SQuAD hoặc dùng LLM zero-shot. Tách như vậy giúp biết lỗi nằm ở bước tìm hay bước đọc.}
 \end{frame}
 
-% 10. FiD results
-\begin{frame}{Kết hợp nhiều passage có thể cải thiện QA}
+% ------------------------------------------------------------------ 1.5
+\begin{frame}{1.5\quad RAG: ghép retriever với generator}
+\begin{center}
+\RagFig[width=0.62\linewidth]{p16_fig01.png}
+\end{center}
+\vspace{0.2em}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.31\textwidth}
+\Sub{Retriever $p_\eta$}
+Mã hoá $q(x)$, tìm MIPS trên document index, lấy top-$K$ tài liệu $z$.
+\end{column}
+\begin{column}{0.31\textwidth}
+\Sub{Generator $p_\theta$}
+Seq2seq sinh $y$ từ $x$ và $z$, rồi marginalize theo $z$.
+\end{column}
+\begin{column}{0.31\textwidth}
+\Sub{End-to-end}
+Backprop qua cả hai phần. Xem thêm REALM, ORQA.
+\end{column}
+\end{columns}
+\Source{CS224N Lecture 10 · slide 16 · Lewis et al. (2021)}
+\note{Thời lượng: 1 phút. Kiến trúc RAG của Lewis et al. Bên trái, query encoder biến câu hỏi x thành vector, tìm tích vô hướng lớn nhất trên document index để lấy các tài liệu z. Bên phải, generator seq2seq sinh đáp án dựa trên x và từng z, rồi lấy tổng có trọng số theo xác suất truy xuất. Điểm mới so với retriever–reader là cả hai phần được huấn luyện end-to-end.}
+\end{frame}
+
+%=======================================================================
+\section{Retriever}
+%=======================================================================
+\SectionSlide{2. Retriever}{Tìm đoạn văn liên quan}{%
+  \large\renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}l@{\hspace{0.7em}}l@{}}
+    {\color{Cyan}\textbf{2.1}} & \color{white}\textbf{Ba loại retriever}\\
+    {\color{Cyan}\textbf{2.2}} & \color{white}\textbf{Retriever nhanh và chậm}\\
+    {\color{Cyan}\textbf{2.3}} & \color{white}\textbf{Huấn luyện chung retriever và reader}\\
+    {\color{Cyan}\textbf{2.4}} & \color{white}\textbf{Dense Passage Retrieval (DPR)}
+  \end{tabular}}
+
+% ------------------------------------------------------------------ 2.1
+\begin{frame}{2.1\quad Ba loại retriever}
+\Sub{Làm sao lấy được các passage liên quan?}
+\vspace{0.1em}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.32\textwidth}
+\RagCard[2.75cm]{Word-overlap · BM25}{%
+Chấm điểm theo từ trùng giữa câu hỏi và passage, có trọng số tần suất.\par\vspace{0.4em}
+\Win{+} Nhanh, không cần huấn luyện.\\
+\Dim{-- Hụt khi diễn đạt khác từ.}}
+\end{column}
+\begin{column}{0.32\textwidth}
+\RagCard[2.75cm]{Vector · DPR}{%
+Mã hoá câu hỏi, passage thành vector dày đặc; so bằng tích vô hướng.\par\vspace{0.4em}
+\Win{+} Bắt được quan hệ ngữ nghĩa.\\
+\Dim{-- Cần dữ liệu huấn luyện.}}
+\end{column}
+\begin{column}{0.32\textwidth}
+\RagCard[2.75cm]{Neural khác · ColBERT}{%
+Giữ vector từng token, so khớp trễ ở mức token (\emph{late interaction}).\par\vspace{0.4em}
+\Win{+} Chính xác hơn.\\
+\Dim{-- Index lớn hơn.}}
+\end{column}
+\end{columns}
+\vspace{-0.3em}\Takeaway{Chọn theo chất lượng, dữ liệu sẵn có và ngân sách độ trễ.}
+\RagSrc{17}
+\note{Thời lượng: 1 phút. Ba họ retriever trong bài giảng. BM25 dựa trên trùng từ, rất nhanh và không cần huấn luyện, nhưng bỏ lỡ khi câu hỏi và tài liệu dùng từ khác nhau. Vector retrieval như DPR mã hoá thành vector dày đặc nên bắt được ngữ nghĩa. ColBERT giữ vector cho từng token và so khớp trễ, chính xác hơn nhưng tốn bộ nhớ hơn.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.2
+\begin{frame}{2.2\quad Retriever nhanh và chậm}
+\begin{center}
+\RagFig[width=0.74\linewidth]{p18_fig01.jpeg}
+\end{center}
+\vspace{0.1em}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.31\textwidth}
+\Sub{Nhanh nhất \Dim{· (a)}}
+So vector (hoặc từ) đã \textbf{tính trước}.
+\end{column}
+\begin{column}{0.31\textwidth}
+\Sub{Lai \Dim{· (d)}}
+Tính trước “document index”, tương tác trễ. Vd. ColBERT.
+\end{column}
+\begin{column}{0.31\textwidth}
+\Sub{Chậm nhất \Dim{· (b), (c)}}
+Dùng LM chấm \textbf{từng cặp} câu hỏi–tài liệu.
+\end{column}
+\end{columns}
+\RagSrc{18}
+\note{Thời lượng: 1 phút. Đọc hình từ trái sang phải. Hình a: câu hỏi và tài liệu mã hoá độc lập, vector tài liệu tính trước nên rất nhanh. Hình b và c: câu hỏi và tài liệu tương tác với nhau, thậm chí cho cả hai qua BERT, nên chính xác nhưng phải chạy mô hình cho từng cặp, rất chậm. Hình d là late interaction của ColBERT: tính trước vector token của tài liệu, lúc truy vấn chỉ làm phép so khớp nhẹ, cân bằng giữa tốc độ và chất lượng.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.3
+\begin{frame}{2.3\quad Có thể huấn luyện retriever cùng reader}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.55\textwidth}\centering
+\vspace{0.2em}
+\RagBox[width=\linewidth]{p19_fig01.png}
+\end{column}
+\begin{column}{0.42\textwidth}
+\Sub{Điểm truy xuất}
+BERT mã hoá câu hỏi và mỗi passage $b$; điểm là tích vô hướng $S(b,q)=h_q^{\top}h_b$.
+\vspace{0.4em}
+\Sub{Huấn luyện chung}
+Top-$K$ passage đưa vào reader; passage là biến ẩn.
+\Takeaway{Khó: kho rất lớn, vd. 21 triệu passage Wikipedia.}
+\end{column}
+\end{columns}
+\Source{CS224N Lecture 10 · slide 19 · ORQA, Lee et al. (2019)}
+\note{Thời lượng: 1 phút. Thay vì dùng TF-IDF cố định, ta huấn luyện retriever. Ý tưởng của ORQA: mã hoá câu hỏi và từng passage bằng BERT, điểm là tích vô hướng, lấy top-K cho reader và huấn luyện chung. Khó khăn: passage là biến ẩn trên một không gian khổng lồ, khoảng 21 triệu passage Wikipedia, nên không thể tính trên toàn bộ ở mỗi bước.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.4
+\begin{frame}{2.4\quad DPR: chỉ cần cặp câu hỏi–đáp án}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.36\textwidth}
+\begin{itemize}\tightlist
+\item Huấn luyện retriever chỉ từ cặp câu hỏi–đáp án.
+\item Hai encoder riêng: $\text{BERT}_Q$ và $\text{BERT}_P$.
+\item Xếp hạng theo $sim(q,p)=h_q^{\top}h_p$.
+\end{itemize}
+\Takeaway{Chỉ 1k cặp QA đã vượt BM25.}
+\end{column}
+\begin{column}{0.62\textwidth}\centering
+\RagFig[height=3.5cm]{p20_fig02.png}\hfill
+\RagFig[height=3.5cm]{p20_fig01.png}
+\end{column}
+\end{columns}
+\Source{CS224N Lecture 10 · slide 20 · Karpukhin et al. (2020)}
+\note{Thời lượng: 1 phút 15 giây. DPR đơn giản hoá: không cần huấn luyện chung với reader, chỉ dùng cặp câu hỏi và đáp án. Hai BERT encoder độc lập nên vector passage có thể tính trước, giữ tốc độ nhanh. Đồ thị bên phải: đường BM25 nằm dưới, còn chỉ với 1 nghìn cặp huấn luyện DPR đã vượt BM25, và càng nhiều dữ liệu càng tốt. Kết luận của bài giảng: retriever huấn luyện được vượt xa IR truyền thống.}
+\end{frame}
+
+%=======================================================================
+\section{Generator và context}
+%=======================================================================
+\SectionSlide{3. Generator và context}{}{%
+  \large\renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}l@{\hspace{0.7em}}l@{}}
+    {\color{Cyan}\textbf{3.1}} & \color{white}\textbf{Sinh đáp án: Fusion-in-Decoder}\\
+    {\color{Cyan}\textbf{3.2}} & \color{white}\textbf{Kết quả trên NQ và TriviaQA}\\
+    {\color{Cyan}\textbf{3.3}} & \color{white}\textbf{Đưa bao nhiêu tài liệu vào context?}\\
+    {\color{Cyan}\textbf{3.4}} & \color{white}\textbf{Lost in the middle}\\
+    {\color{Cyan}\textbf{3.5}} & \color{white}\textbf{RAG bão hoà}
+  \end{tabular}}
+
+% ------------------------------------------------------------------ 3.1
+\begin{frame}{3.1\quad Sinh đáp án thay vì trích xuất span}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.38\textwidth}
+\textbf{Sinh} đáp án có lợi hơn \textbf{trích xuất} span.
+\vspace{0.5em}
+\Sub{Fusion-in-Decoder (FiD)}
+Mã hoá riêng từng cặp \emph{câu hỏi + passage}, nối lại, rồi decoder kết hợp thông tin từ mọi passage.
+\Takeaway{FiD = DPR + T5}
+\end{column}
+\begin{column}{0.59\textwidth}\centering
+\RagBox[width=0.97\linewidth]{p21_fig05.jpeg}\\[0.6em]
+\RagFig[height=2.7cm]{p21_fig01.png}
+\end{column}
+\end{columns}
+\Source{CS224N Lecture 10 · slide 21 · Izacard \& Grave (2020)}
+\note{Thời lượng: 1 phút 15 giây. Thay vì reader trích một đoạn trong passage, ta dùng mô hình sinh. Ví dụ dưới: câu hỏi Alan Turing sinh ở đâu, mô hình seq2seq đọc các passage và sinh Maida Vale, London. FiD mã hoá từng cặp câu hỏi và passage độc lập bằng encoder T5, nối tất cả lại và để decoder tổng hợp. Retriever là DPR, nên FiD bằng DPR cộng T5.}
+\end{frame}
+
+% ------------------------------------------------------------------ 3.2
+\begin{frame}{3.2\quad Kết hợp nhiều passage cải thiện QA}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.58\textwidth}\centering
-\RagFig[width=\linewidth,height=0.52\textheight]{p21_fig02.png}\\[0.4em]
-\RagFig[width=0.82\linewidth,height=0.09\textheight]{p21_fig03.png}
+\vspace{0.3em}
+\setlength{\fboxsep}{3pt}\setlength{\fboxrule}{0.5pt}%
+\fcolorbox{Rule}{white}{\begin{tabular}{@{}c@{}}
+\RagFig[width=0.93\linewidth]{p21_fig03.png}\\[-0.1em]
+\RagFig[width=0.93\linewidth]{p21_fig02.png}
+\end{tabular}}
 \end{column}
-\begin{column}{0.38\textwidth}
-Bảng trong bài giảng so sánh các mô hình trên Natural Questions và TriviaQA.
-\vspace{0.8em}
-\Takeaway{Đọc cùng thước đo và bộ dữ liệu khi so sánh kết quả.}
+\begin{column}{0.39\textwidth}
+\Sub{Exact match trên NQ}
+\begin{itemize}\tightlist
+\item FiD large: \textbf{51,4}, cao nhất.
+\item RAG 44,5; DPR trích xuất 41,5.
+\item Closed-book: T5 36,6; GPT-3 29,9.
+\end{itemize}
+\Takeaway{Truy xuất + sinh tốt hơn chỉ trích xuất hay chỉ nhớ.}
 \end{column}
 \end{columns}
-\RagSrc{21}
-\note{Thời lượng: 45 giây. Giải thích rằng bảng là kết quả trên hai bộ dữ liệu cụ thể, không phải bảo đảm FiD luôn tốt hơn. Hình giữ nguyên bảng và tiêu đề cột của slide nguồn.}
+\Source{CS224N Lecture 10 · slide 21 · Izacard \& Grave (2020)}
+\note{Thời lượng: 45 giây. Bảng exact match trên Natural Questions và TriviaQA. Nhóm trên là các mô hình truy xuất rồi trích xuất hoặc RAG; nhóm giữa là closed-book, không truy xuất; nhóm dưới là FiD. FiD large đạt 51,4 trên NQ, cao hơn RAG 44,5 và DPR 41,5. Lưu ý so sánh trong cùng bộ dữ liệu và thước đo.}
 \end{frame}
 
-% 11. Number of docs
-\begin{frame}{Đưa bao nhiêu tài liệu vào context?}
+% ------------------------------------------------------------------ 3.3
+\begin{frame}{3.3\quad Đưa bao nhiêu tài liệu vào context?}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.61\textwidth}\centering
-\RagFig[width=\linewidth,height=0.50\textheight]{p22_fig01.png}
+\begin{column}{0.56\textwidth}\centering
+\vspace{0.2em}
+\RagBox[width=\linewidth]{p22_fig01.png}
 \end{column}
-\begin{column}{0.36\textwidth}
-Một tài liệu thì retriever phải chọn thật đúng. Thêm tài liệu có thể đưa được đáp án vào context.
-\vspace{0.8em}
-Nhưng mỗi đoạn mới cũng tiêu tốn token và có thể làm tăng nhiễu.
+\begin{column}{0.41\textwidth}
+\Sub{Retriever là then chốt}
+Nếu chỉ dùng \textbf{một} tài liệu, retriever phải chọn đúng.
+\vspace{0.5em}
+\Sub{Vậy sao không đưa thật nhiều?}
+Lấy nhiều tài liệu đưa vào LM thì dễ có đáp án trong context hơn.
 \end{column}
 \end{columns}
-\Ask{Khi nào lợi ích của thêm tài liệu thấp hơn chi phí context?}
+\Ask{LM có dùng tốt mọi tài liệu trong context dài không?}
 \RagSrc{22}
-\note{Thời lượng: 1 phút. Dùng hình đầu vào nhiều document để đặt câu hỏi về K. Đưa nhiều tài liệu không tự động giúp LLM dùng chúng tốt hơn.}
+\note{Thời lượng: 45 giây. Hình là một prompt RAG thực tế: hướng dẫn, ba tài liệu truy xuất được, câu hỏi ai đoạt Nobel Vật lý đầu tiên, và đáp án mong muốn Wilhelm Röntgen. Nếu chỉ dùng một tài liệu thì retriever phải chọn chính xác. Câu hỏi tự nhiên là: sao không đưa thật nhiều tài liệu vào? Hai slide tiếp theo trả lời câu hỏi này.}
 \end{frame}
 
-% 12. Long context
-\begin{frame}{Mô hình có thể bỏ sót đoạn liên quan trong context dài}
-\RagFig[width=\linewidth,height=0.40\textheight]{p23_fig01.png}
-\vspace{0.25em}
-Thiết lập: một tài liệu liên quan, các tài liệu khác không liên quan. Vị trí của bằng chứng ảnh hưởng độ chính xác.
-\Takeaway{Trong thiết lập của bài giảng: GPT-3.5 Turbo đạt khoảng 56\% closed-book và 88,5\% khi chỉ đưa tài liệu oracle.}
-\RagSrc{23 · Liu et al. (2023)}
-\note{Thời lượng: 1 phút 15 giây. Giải thích hiện tượng lost in the middle. Đọc hai mốc closed-book và oracle theo slide gốc, trong đúng thiết lập một tài liệu liên quan.}
+% ------------------------------------------------------------------ 3.4
+\begin{frame}{3.4\quad LM không chú ý đều toàn bộ context}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.68\textwidth}
+\Dim{\small Thiết lập: 1 tài liệu liên quan + nhiều tài liệu nhiễu; dời vị trí tài liệu đó.}\par\vspace{0.3em}
+\centering\RagBox[width=0.86\linewidth]{p23_fig01.png}\par\vspace{0.2em}
+\raggedright
+\Sub{Lost in the middle}
+Tốt khi bằng chứng ở \textbf{đầu}/\textbf{cuối}, kém khi ở \textbf{giữa}.
+\end{column}
+\begin{column}{0.28\textwidth}\centering
+\vspace{0.4em}
+\Label{GPT-3.5-Turbo}\par\vspace{0.4em}
+\RagStat{$\sim$56\%}{Closed-book}\par\vspace{0.5em}
+\RagStat{$\sim$88,5\%}{Oracle}
+\end{column}
+\end{columns}
+\Source{CS224N Lecture 10 · slide 23 · Liu et al. (2023)}
+\note{Thời lượng: 1 phút 15 giây. Thí nghiệm của Liu và cộng sự: chỉ một tài liệu liên quan, còn lại là nhiễu, và dời vị trí tài liệu liên quan. Đường cong hình chữ U: mô hình dùng tốt bằng chứng ở đầu hoặc cuối nhưng bỏ sót khi nằm giữa. Ở vị trí giữa với 20 hay 30 tài liệu, độ chính xác có thể xuống dưới mức closed-book khoảng 56 phần trăm, trong khi nếu chỉ đưa đúng tài liệu oracle thì đạt khoảng 88,5 phần trăm.}
 \end{frame}
 
-% 13. Saturation
-\begin{frame}{RAG bão hoà trước khi retriever tìm đủ}
+% ------------------------------------------------------------------ 3.5
+\begin{frame}{3.5\quad Thực tế: RAG bão hoà rất sớm}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.42\textwidth}
-\Sub{Recall truy xuất}
-Tăng dần khi số tài liệu tăng.
-\vspace{0.8em}
-\Sub{Chất lượng RAG}
-Tăng ít sau khoảng 10–20 tài liệu trong các kết quả được trình bày.
-\vspace{0.6em}
-\Takeaway{Tối ưu K theo chất lượng và độ trễ.}
+\Sub{Recall retriever \Dim{(vàng)}}
+Tăng chậm, tới khoảng 90\% ở 50 tài liệu.
+\vspace{0.4em}
+\Sub{Hiệu năng RAG \Dim{(các đường khác)}}
+Gần như đi ngang sau khoảng \textbf{10--20 tài liệu}.
+\Takeaway{Recall tăng nhưng LM không tận dụng được. Chọn $K$ vừa đủ.}
 \end{column}
-\begin{column}{0.56\textwidth}\centering
-\RagFig[width=\linewidth,height=0.54\textheight]{p24_fig01.png}
+\begin{column}{0.55\textwidth}\centering
+\RagFig[height=4.6cm]{p24_fig01.png}
 \end{column}
 \end{columns}
 \RagSrc{24}
-\note{Thời lượng: 1 phút. So sánh recall retriever với hiệu năng RAG. Recall tăng chậm tới gần 90\%, còn đường hiệu năng RAG chững sau khoảng 10 đến 20 tài liệu trong các thiết lập trên slide.}
+\note{Thời lượng: 1 phút. Trục hoành là số tài liệu truy xuất. Đường vàng là recall của retriever, tăng dần tới gần 90 phần trăm. Các đường khác là hiệu năng RAG của nhiều LLM: chững lại rất nhanh sau 10 đến 20 tài liệu. Nghĩa là retriever đã tìm thêm được đáp án, nhưng LM không dùng được. Vì vậy K không nên quá lớn.}
 \end{frame}
 
-% 14. Web search systems
-\begin{frame}{RAG kết hợp tìm kiếm web}
-\centering
-\RagFig[width=0.29\linewidth,height=0.20\textheight]{p25_fig01.jpeg}\hfill
-\RagFig[width=0.29\linewidth,height=0.20\textheight]{p25_fig02.jpeg}\hfill
-\RagFig[width=0.29\linewidth,height=0.20\textheight]{p25_fig03.jpeg}
-\vspace{0.5em}
-\RagFig[width=0.37\linewidth,height=0.30\textheight]{p25_fig04.jpeg}\hfill
-\RagFig[width=0.37\linewidth,height=0.30\textheight]{p25_fig05.png}
-\vspace{0.5em}
-Perplexity, You.com, Bing, ChatGPT Search và Gemini Deep Research là các ví dụ giao diện trong bài giảng.
-\RagSrc{25}
-\note{Thời lượng: 1 phút. Hình là ví dụ hệ thống search-and-cite trên web xuất hiện trong bài giảng, không phải xếp hạng công cụ. Nêu điểm chung: truy xuất trang rồi tổng hợp phản hồi có liên kết nguồn.}
-\end{frame}
+%=======================================================================
+\section{Tìm kiếm web và trích dẫn}
+%=======================================================================
+\SectionSlide{4. Tìm kiếm web và trích dẫn}{}{%
+  \large\renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}l@{\hspace{0.7em}}l@{}}
+    {\color{Cyan}\textbf{4.1}} & \color{white}\textbf{LLM kết hợp tìm kiếm web}\\
+    {\color{Cyan}\textbf{4.2}} & \color{white}\textbf{RARR: nghiên cứu rồi sửa}\\
+    {\color{Cyan}\textbf{4.3}} & \color{white}\textbf{Trích dẫn và ảo giác}\\
+    {\color{Cyan}\textbf{4.4}} & \color{white}\textbf{Dễ đọc chưa chắc trích dẫn đúng}
+  \end{tabular}}
 
-% 15. RARR
-\begin{frame}{RARR nghiên cứu rồi sửa phát biểu}
+% ------------------------------------------------------------------ 4.1
+\begin{frame}{4.1\quad LLM kết hợp tìm kiếm web}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.53\textwidth}\centering
-\RagFig[width=\linewidth,height=0.59\textheight]{p26_fig01.png}
+\begin{column}{0.36\textwidth}
+Hệ \emph{search-and-cite}: tìm trang web, đọc, rồi tổng hợp câu trả lời kèm liên kết nguồn.\par
+\vspace{0.5em}
+\Dim{Perplexity, You.com, Bing, ChatGPT Search, Gemini Deep Research.}
+\Takeaway{RAG với retriever là công cụ tìm kiếm web.}
 \end{column}
-\begin{column}{0.44\textwidth}
-\begin{enumerate}\tightlist
-\item Tìm bằng chứng cho từng phát biểu.
-\item So sánh nguồn với câu trả lời.
-\item Sửa phần không được nguồn ủng hộ.
-\end{enumerate}
-\Takeaway{Đầu ra gồm văn bản đã sửa và báo cáo dẫn nguồn.}
+\begin{column}{0.6\textwidth}\centering
+\vspace{0.2em}
+\RagBox[height=1.4cm]{p25_fig01.jpeg}\hspace{0.15cm}%
+\RagBox[height=1.4cm]{p25_fig02.jpeg}\hspace{0.15cm}%
+\RagBox[height=1.4cm]{p25_fig03.jpeg}\par\vspace{0.2cm}
+\RagBox[height=2.0cm]{p25_fig04.jpeg}\hspace{0.15cm}%
+\RagBox[height=2.0cm]{p25_fig05.png}
 \end{column}
 \end{columns}
-\RagSrc{26 · Guo et al. (2023)}
-\note{Thời lượng: 1 phút. RARR dùng QA để kiểm tra độ nhất quán giữa nguồn và phản hồi, rồi dùng mô hình chỉnh sửa khi phát hiện bất đồng. Hình thể hiện quy trình chọn evidence và attribution report.}
+\RagSrc{25}
+\note{Thời lượng: 45 giây. Các sản phẩm tìm kiếm có LLM hiện nay đều là RAG, chỉ khác là retriever là công cụ tìm kiếm web. Đây là ví dụ minh hoạ trong bài giảng, không phải bảng xếp hạng. Điểm chung: câu trả lời đi kèm liên kết nguồn, và điều đó dẫn tới câu hỏi trích dẫn có đáng tin không.}
 \end{frame}
 
-% 16. Citation hallucination
-\begin{frame}{Trích dẫn cũng có thể bị ảo giác}
+% ------------------------------------------------------------------ 4.2
+\begin{frame}{4.2\quad RARR: nghiên cứu rồi sửa lại phát biểu}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.34\textwidth}
-Trích dẫn là lợi ích quan trọng của RAG vì người đọc có thể kiểm tra nguồn.
-\vspace{0.8em}
-Nhưng LLM tạo ra citation cũng có thể dẫn sai hoặc dẫn nguồn không hỗ trợ phát biểu.
-\vspace{0.7em}
-\Takeaway{Đối chiếu claim với đúng đoạn bằng chứng.}
+\begin{column}{0.45\textwidth}
+\begin{enumerate}\setlength{\itemsep}{0.15em}
+\item \textbf{Research:} sinh câu hỏi kiểm tra, truy xuất bằng chứng.
+\item \textbf{Agreement:} dùng QA xem nguồn có khớp văn bản.
+\item \textbf{Edit:} nếu bất đồng, LM sửa văn bản theo nguồn.
+\item \textbf{Attribution:} chọn bằng chứng làm báo cáo dẫn nguồn.
+\end{enumerate}
+\Takeaway{Đầu ra: văn bản đã sửa và báo cáo dẫn nguồn.}
 \end{column}
-\begin{column}{0.64\textwidth}\centering
-\RagFig[width=\linewidth,height=0.53\textheight]{p27_fig01.png}\\[0.2em]
-\RagFig[height=0.75cm]{p27_fig02.jpeg}
+\begin{column}{0.52\textwidth}\centering
+\RagBox[height=4.7cm]{p26_fig01.png}
+\end{column}
+\end{columns}
+\Source{CS224N Lecture 10 · slide 26 · Guo et al. (2023)}
+\note{Thời lượng: 1 phút. RARR làm việc hậu kiểm. Với văn bản đầu vào, ví dụ Millie Inbetween ra mắt ngày 24 tháng 2 năm 2014 trên CBBC, mô hình sinh câu hỏi kiểm tra và truy xuất bằng chứng. Bước agreement phát hiện bằng chứng nói 1 tháng 10 năm 2014, nên bước edit sửa ngày. Câu hỏi thứ hai về kênh thì khớp nên bỏ qua. Cuối cùng trả về văn bản đã sửa cùng báo cáo dẫn nguồn.}
+\end{frame}
+
+% ------------------------------------------------------------------ 4.3
+\begin{frame}{4.3\quad Trích dẫn cũng có thể bị ảo giác}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.37\textwidth}
+\Sub{Lợi ích riêng của RAG}
+Trích dẫn nguồn để người đọc kiểm chứng.
+\vspace{0.6em}
+\Sub{Nhưng…}
+Chính các trích dẫn cũng do LLM sinh ra, nên cũng có thể bị \emph{ảo giác} \raisebox{-0.2em}{\RagFig[height=1.1em]{p27_fig02.jpeg}}
+\Ask{Điều này xảy ra thường xuyên đến mức nào?}
+\end{column}
+\begin{column}{0.6\textwidth}\centering
+\vspace{0.2em}
+\RagBox[width=\linewidth]{p27_fig01.png}
 \end{column}
 \end{columns}
 \RagSrc{27}
-\note{Thời lượng: 1 phút. Chuyển từ lợi ích trích dẫn sang rủi ro: citation cũng là output do LLM tạo. Cần xác nhận nguồn tồn tại và thực sự hỗ trợ phát biểu.}
+\note{Thời lượng: 45 giây. Ví dụ lịch trình du lịch Toronto do một hệ thống tìm kiếm sinh ra, có các số trích dẫn và danh sách nguồn. Lợi ích riêng của RAG là trích dẫn, nhưng chính các trích dẫn cũng do LLM sinh ra, nên chúng có thể sai. Câu hỏi là điều này xảy ra thường xuyên đến đâu, slide sau trả lời.}
 \end{frame}
 
-% 17. Citation quality
-\begin{frame}{Độ hữu ích cao không đồng nghĩa citation tốt}
-\centering
-\RagFig[width=0.23\linewidth,height=0.36\textheight]{p28_fig02.png}\hfill
-\RagFig[width=0.23\linewidth,height=0.36\textheight]{p28_fig03.png}\hfill
-\RagFig[width=0.23\linewidth,height=0.36\textheight]{p28_fig04.png}\hfill
-\RagFig[width=0.23\linewidth,height=0.36\textheight]{p28_fig05.png}
-\vspace{0.4em}
+% ------------------------------------------------------------------ 4.4
+\begin{frame}{4.4\quad Dễ đọc chưa chắc trích dẫn đúng}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.12\textwidth}\RagFig[height=0.8cm]{p28_fig01.jpeg}\end{column}
-\begin{column}{0.84\textwidth}
-Trung bình toàn bộ truy vấn: perceived utility 4,50/5; citation precision 74,5\%; citation recall 51,5\%.
+\begin{column}{0.48\textwidth}\centering
+\Sub{Dễ đọc, có vẻ hữu ích \Dim{(1--5)}}
+\RagFig[height=2.4cm]{p28_fig02.png}\hspace{0.4em}
+\RagFig[height=2.4cm]{p28_fig03.png}
+\end{column}
+\begin{column}{0.48\textwidth}\centering
+\Sub{Nhưng trích dẫn kém \Dim{(\%)}}
+\RagFig[height=2.4cm]{p28_fig04.png}\hspace{0.4em}
+\RagFig[height=2.4cm]{p28_fig05.png}
 \end{column}
 \end{columns}
+\vspace{0.3em}
+\begin{center}
+\RagStat{4,50 / 5}{Perceived utility}\hspace{0.25em}
+\RagStat{4,48 / 5}{Fluency}\hspace{0.25em}
+\RagStat{74,5\%}{Citation precision}\hspace{0.25em}
+\RagStat{51,5\%}{Citation recall}
+\end{center}
 \RagSrc{28}
-\note{Thời lượng: 1 phút. Chỉ số trung bình gộp trong bảng: utility 4,50 trên 5, fluency 4,48, precision 74,5\% và recall 51,5\%. Câu trả lời có thể đọc tốt mà vẫn thiếu citation hoặc citation không chính xác.}
+\note{Thời lượng: 1 phút. Đánh giá bốn hệ Bing Chat, NeevaAI, perplexity.ai và YouChat. Người chấm thấy câu trả lời dễ đọc và hữu ích: trung bình 4,50 và 4,48 trên 5. Nhưng chỉ khoảng 74,5 phần trăm trích dẫn thực sự hỗ trợ phát biểu, và chỉ khoảng một nửa số phát biểu được trích dẫn đầy đủ. YouChat có recall chỉ 11,1 phần trăm. Câu trả lời trông tốt chưa chắc đã có nguồn đúng.}
 \end{frame}
 
-% Closing summary
-\begin{frame}{RAG tốt cần retrieval tốt và bằng chứng dùng được}
-\begin{enumerate}\tightlist
-\item Chia kho tài liệu thành passage có thể truy xuất.
-\item Chọn retriever và lấy Top-$K$ phù hợp.
-\item Đưa câu hỏi cùng bằng chứng vào generator.
-\item Kiểm tra câu trả lời và từng trích dẫn.
-\end{enumerate}
-\Takeaway{Đánh giá cả chất lượng retrieval, độ đúng của câu trả lời và độ chính xác của citation.}
-\note{Thời lượng: 45 giây. Tóm tắt bốn bước và nhấn mạnh RAG là một pipeline, nên đánh giá cả retrieval lẫn grounding. Mời đặt câu hỏi.}
+%=======================================================================
+\section{Tổng kết}
+%=======================================================================
+\begin{frame}{Tổng kết: RAG là pipeline, đánh giá từng bước}
+\vspace{0.6em}
+\begin{center}
+\begin{tikzpicture}[node distance=0.55cm,
+    rstep/.style={flowbox, minimum width=2.95cm, minimum height=1.45cm, text width=2.65cm},
+    num/.style={circle, fill=Accent, text=white, font=\HeavyFont\footnotesize, inner sep=0pt, minimum size=0.45cm},
+    ev/.style={font=\MediumFont\fontsize{7.5}{9}\selectfont, text=Muted, align=center, text width=2.95cm}]
+  \node[rstep] (s1) {\textbf{Kho tài liệu}\\[0.1em]\footnotesize chia thành passage};
+  \node[rstep, right=of s1] (s2) {\textbf{Retriever}\\[0.1em]\footnotesize BM25 / DPR / ColBERT, lấy top-$K$};
+  \node[rstep, right=of s2] (s3) {\textbf{Generator}\\[0.1em]\footnotesize đọc câu hỏi + passage, sinh đáp án};
+  \node[rstep, right=of s3] (s4) {\textbf{Kiểm chứng}\\[0.1em]\footnotesize đối chiếu từng claim với nguồn};
+  \foreach \i in {1,...,4} \node[num] at (s\i.north west) {\i};
+  \draw[flowarrow] (s1) -- (s2);
+  \draw[flowarrow] (s2) -- (s3);
+  \draw[flowarrow] (s3) -- (s4);
+  \node[ev, below=0.25cm of s1] {kích thước passage, độ phủ của kho};
+  \node[ev, below=0.25cm of s2] {recall@$K$, độ trễ};
+  \node[ev, below=0.25cm of s3] {exact match; $K$ vừa đủ (10--20)};
+  \node[ev, below=0.25cm of s4] {citation precision / recall};
+\end{tikzpicture}
+\end{center}
+\vspace{0.4em}
+\Takeaway{Retrieval tốt chưa đủ: LM phải \emph{dùng được} bằng chứng, và trích dẫn phải \emph{đúng}.}
+\note{Thời lượng: 45 giây. Tóm tắt bốn bước: chia kho tài liệu thành passage; chọn retriever và lấy top-K; generator đọc và sinh đáp án; kiểm chứng trích dẫn. Dòng chữ nhỏ dưới mỗi bước là thứ cần đo. Bài học từ bài giảng: tìm đúng chưa đủ, mô hình còn phải dùng được bằng chứng trong context, và trích dẫn phải thực sự hỗ trợ câu trả lời. Cảm ơn và mời đặt câu hỏi.}
 \end{frame}
 
 \begin{frame}{Tài liệu tham khảo}
-\fontsize{8.5}{11}\selectfont
-\begin{itemize}\tightlist
-\item Yang, D. (2026). \emph{CS224N Lecture 10: RAG and Language Agents}. Stanford University, slides 13–28.
+\setbeamerfont{itemize/enumerate body}{size=\fontsize{7.5}{9.5}}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\begin{itemize}\setlength{\itemsep}{0.3em}
+\item Yang, D. (2026). \emph{CS224N Lecture 10: RAG and Language Agents}. Stanford University, slide 12–28.
 \item Chen et al. (2017). \emph{Reading Wikipedia to Answer Open-Domain Questions} (DrQA).
-\item Lee et al. (2019). \emph{Latent Retrieval for Weakly Supervised Open-Domain Question Answering}.
+\item Lee et al. (2019). \emph{Latent Retrieval for Weakly Supervised Open Domain Question Answering} (ORQA).
 \item Karpukhin et al. (2020). \emph{Dense Passage Retrieval for Open-Domain Question Answering}.
 \item Izacard \& Grave (2020). \emph{Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering}.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{itemize}\setlength{\itemsep}{0.3em}
 \item Lewis et al. (2021). \emph{Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks}.
+\item Khattab \& Zaharia (2020). \emph{ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT}.
 \item Liu et al. (2023). \emph{Lost in the Middle: How Language Models Use Long Contexts}.
 \item Guo et al. (2023). \emph{RARR: Researching and Revising What Language Models Say, Using Language Models}.
+\item Liu, Zhang \& Liang (2023). \emph{Evaluating Verifiability in Generative Search Engines}.
 \end{itemize}
+\end{column}
+\end{columns}
 \note{Slide nguồn và tài liệu nghiên cứu được trích trong bài giảng CS224N. Không cần đọc thành tiếng.}
 \end{frame}
