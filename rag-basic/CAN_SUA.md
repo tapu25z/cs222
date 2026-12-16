@@ -22,6 +22,27 @@ Ghi lại các thay đổi đã thống nhất. Chưa áp dụng vào slide; khi
 - **Bỏ** phần closed-domain QA (takeaway hiện tại).
 - Cập nhật: speaker notes 2 slide mới, mục 1.x trên slide chia phần 01, đánh số lại 1.2 → 1.6, agenda (slide 10–16).
 
+### 2. Slide 1.2 (Retrieval augmentation, trang 5)
+
+> Số mục theo bản hiện tại; sau khi tách slide 1.1 sẽ thành 1.3.
+
+- Đổi tiêu đề thành **"Ý tưởng của RAG"**.
+- Chỉ giữ hình sơ đồ (câu hỏi Warsaw → Retriever → trang Wikipedia → Reader → 833,500).
+- Bỏ hai cột chữ bên dưới: "Document Retriever…" và "Document Reader…".
+- Có thể phóng to sơ đồ cho cân slide.
+
+### 3. Slide 1.4 (Khung Retriever–Reader, trang 7)
+
+> Sau khi tách slide 1.1 sẽ thành 1.5.
+
+Bỏ các dòng sau:
+
+- Thẻ Retriever: "DrQA: mô hình TF-IDF thưa, cố định."
+- Thẻ Reader: "Mô hình neural học trên SQuAD, hoặc LLM zero-shot."
+- Takeaway: "Tách hai vai trò để biết lỗi nằm ở bước tìm hay bước đọc."
+
+Giữ lại: khung Đầu vào/Đầu ra và hai thẻ với công thức $f(\mathcal{D},Q)$, $g(Q,\{P_i\})$ cùng một dòng mô tả. Thu gọn chiều cao thẻ cho vừa nội dung. Lời thoại sửa theo (bỏ ý TF-IDF/SQuAD hoặc chuyển sang lời nói nếu cần).
+
 ## Để sau (chưa quyết)
 
 - Tách 4 chương thành 4 file `.tex` riêng (`parts/01_*.tex` … `04_*.tex`).
