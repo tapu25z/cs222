@@ -190,6 +190,28 @@ Câu hỏi q ──► BERT_Q ──► h_q ─┐
 
 **Thời lượng:** 1 phút → 2 phút (+1 phút).
 
+### 7. Slide DPR (2.4 hiện tại, trang 13): thay speaker note
+
+> Sau mục 5 và 6 sẽ thành 2.8. Slide giữ nguyên nội dung hiện tại (chưa yêu cầu đổi hình).
+
+**Speaker note mới** (thay toàn bộ note cũ; thời lượng 1 phút 15 giây → khoảng 2 phút):
+
+> Thời lượng: 2 phút.
+>
+> Slide trước, ORQA cho thấy huấn luyện retriever thì tốt hơn TF-IDF, nhưng cách làm phức tạp: phải tiền huấn luyện thêm, rồi huấn luyện chung với reader, đoạn văn là biến ẩn. DPR hỏi ngược lại: có cần phức tạp vậy không? Câu trả lời là không. Chỉ cần huấn luyện riêng retriever, trực tiếp bằng cặp câu hỏi và đáp án.
+>
+> Hình bên trái là kiến trúc: hai BERT riêng biệt. BERT Q mã hoá câu hỏi thành vector, BERT P mã hoá đoạn văn thành vector, điểm liên quan là tích vô hướng. Dùng hai encoder riêng vì câu hỏi ngắn, đoạn văn dài, mỗi bên nên học cách mã hoá riêng. Chỉ dùng tích vô hướng để vector đoạn văn tính sẵn được: cả 21 triệu đoạn mã hoá một lần, lưu vào index; khi có câu hỏi chỉ chạy BERT Q một lần rồi tìm tích vô hướng lớn nhất. Đây chính là khối MIPS trong RAG.
+>
+> Huấn luyện thế nào? Mỗi câu hỏi cần một đoạn đúng, là đoạn chứa đáp án, và các đoạn sai. Đoạn sai lấy từ hai nguồn. Thứ nhất, trong cùng một batch, đoạn đúng của câu hỏi này làm đoạn sai cho các câu hỏi khác, không tốn thêm chi phí. Thứ hai, hard negative từ BM25: đoạn trùng nhiều chữ với câu hỏi nhưng không chứa đáp án, để mô hình học phân biệt giống chữ với đúng ý. Hàm loss kéo đoạn đúng lên và đẩy đoạn sai xuống. Không cần reader, không cần biến ẩn, chỉ là học có giám sát thông thường.
+>
+> Đồ thị bên phải: trục hoành là số đoạn lấy về, trục tung là tỉ lệ câu hỏi có đáp án nằm trong các đoạn đó. Chỉ với 1.000 cặp huấn luyện, DPR đã vượt BM25, và càng nhiều dữ liệu càng tốt. Trên Natural Questions, top-20 tăng từ 59 lên 78 phần trăm, và độ chính xác cuối cùng của cả hệ thống tăng từ 32,6 lên 41,5.
+>
+> DPR là retriever nền tảng cho phần còn lại của bài: retriever của RAG chính là DPR, và FiD ở phần sau là DPR cộng T5. Các embedding model ngày nay vẫn đi theo đúng công thức này.
+
+*Dự phòng khi bị hỏi:* top-100 BM25 73,7% vs DPR 85,4%; "toàn bộ" trên đồ thị là khoảng 59 nghìn cặp; reader của DPR là một BERT trích span riêng.
+
+**Thời lượng:** +45 giây.
+
 ## Để sau (chưa quyết)
 
 - Tách 4 chương thành 4 file `.tex` riêng (`parts/01_*.tex` … `04_*.tex`).
