@@ -72,6 +72,70 @@ Giữ lại: khung Đầu vào/Đầu ra và hai thẻ với công thức $f(\ma
 
 **Lưu ý thời lượng:** note này dài hơn 1 phút so với bản cũ, tổng bài lên khoảng 20 phút. Khi sửa một lượt sẽ cân lại thời lượng các slide khác nếu cần giữ đúng 20 phút.
 
+### 5. Slide 2.1 (Ba loại retriever, trang 10) → tách thành 4 slide
+
+> Phần 2 đánh số lại: 2.1 tổng quan, 2.2 BM25, 2.3 Dense, 2.4 ColBERT; các slide cũ 2.2–2.4 thành 2.5–2.7. Cập nhật slide chia phần 02.
+
+Các hình vẽ bằng TikZ, cùng phong cách với deck (màu Accent/Navy, `flowbox`, `softpanel`). Dùng chung hai ví dụ xuyên suốt cả 4 slide:
+
+- **Ví dụ A (khớp chữ):** "Năm 1933 Warsaw có bao nhiêu người nói tiếng Ba Lan?"
+- **Ví dụ B (khác chữ, cùng nghĩa):** câu hỏi "Ai là tác giả *Truyện Kiều*?" và đoạn văn "Nguyễn Du viết *Đoạn trường tân thanh*…"
+
+#### 2.1 Ba loại retriever (tổng quan)
+
+**Slide:** câu hỏi "Làm sao chấm điểm mức liên quan giữa câu hỏi và đoạn văn?"; 3 thẻ ngắn, mỗi thẻ 1 dòng + 1 icon/sơ đồ mini:
+
+| Thẻ | Dòng chính | Sơ đồ mini |
+|---|---|---|
+| Word-overlap · BM25 | Khớp **chữ** | vector thưa: dãy ô, vài ô tô màu |
+| Vector · DPR | Khớp **nghĩa** bằng 1 vector | 1 thanh vector đầy màu |
+| Neural · ColBERT | Khớp nghĩa ở **từng token** | nhiều thanh vector nhỏ |
+
+Dưới cùng: bảng so sánh rút gọn (Biểu diễn / Cần huấn luyện / Tốc độ / Bộ nhớ index).
+
+**Speaker note** (1 phút):
+
+> Thời lượng: 1 phút. Câu hỏi cốt lõi của retriever: chấm điểm mức liên quan giữa câu hỏi và đoạn văn thế nào, để lấy ra top-K. Bài giảng chia ba họ. BM25 khớp theo mặt chữ. Vector retrieval như DPR nén cả đoạn thành một vector và khớp theo nghĩa. ColBERT giữ một vector cho mỗi token, khớp nghĩa ở mức chi tiết. Càng về sau càng chính xác nhưng càng tốn bộ nhớ. Ba slide tiếp theo đi vào từng loại.
+
+#### 2.2 BM25: khớp theo từ
+
+**Hình (2 nửa):**
+
+- *Trái, "Cách chấm điểm":* câu hỏi ví dụ A tách thành token; mỗi token có thanh IDF (Warsaw, 1933, Ba Lan: cao; "có", "bao nhiêu": thấp). Đoạn văn Wikipedia Warsaw bên dưới, các từ trùng được tô màu. Mũi tên → điểm BM25.
+- *Phải, "Khi thất bại":* ví dụ B, câu hỏi và đoạn văn đặt cạnh nhau, không có từ nào tô màu, điểm ≈ 0 (màu đỏ). Nhãn "vocabulary mismatch".
+- Dòng công thức BM25 nhỏ ở dưới, kèm 3 chú thích: IDF (từ hiếm nặng hơn), $k_1$ (lặp từ bão hoà), $b$ (chuẩn hoá độ dài).
+
+**Speaker note** (1 phút 15 giây):
+
+> Thời lượng: 1 phút 15 giây. BM25 chấm điểm theo số từ trùng giữa câu hỏi và đoạn văn, nhưng có ba tinh chỉnh. Thứ nhất, IDF: từ hiếm như Warsaw hay 1933 có trọng số cao, từ phổ biến như "có", "bao nhiêu" gần như không tính. Thứ hai, một từ lặp nhiều lần thì điểm tăng nhưng tăng chậm dần, nhờ tham số k1. Thứ ba, tham số b chuẩn hoá độ dài, để đoạn dài không được lợi chỉ vì nhiều chữ. Mỗi văn bản là một vector rất dài, mỗi chiều ứng với một từ, gần như toàn số 0, nên gọi là sparse; tìm kiếm bằng chỉ mục ngược nên rất nhanh và không cần huấn luyện. BM25 mạnh với tên riêng và mã hiếm. Điểm yếu là chỉ khớp đúng mặt chữ: hỏi "ai là tác giả Truyện Kiều" thì đoạn "Nguyễn Du viết Đoạn trường tân thanh" gần như không có từ chung, điểm bằng không. Đó là vấn đề vocabulary mismatch.
+
+#### 2.3 Dense retrieval: khớp theo nghĩa
+
+**Hình (2 nửa):**
+
+- *Trái, "Mã hoá":* câu hỏi → $E_Q$ (BERT) → vector $q$; đoạn văn → $E_P$ (BERT) → vector $p$; $\text{sim}=q^\top p$. Nhãn: *offline* (mã hoá sẵn cả kho, lưu FAISS) và *online* (chỉ mã hoá câu hỏi).
+- *Phải, "Không gian vector":* mặt phẳng 2D với các chấm. Câu hỏi B (sao) nằm sát chấm "Nguyễn Du viết Đoạn trường tân thanh"; các chấm không liên quan ("Warsaw…", "Python…") ở xa. Vòng tròn top-K quanh câu hỏi. So sánh với slide trước: lần này tìm được.
+- Dòng nhỏ: hạn chế, cả đoạn bị nén vào 1 vector.
+
+**Speaker note** (1 phút 15 giây):
+
+> Thời lượng: 1 phút 15 giây. Dense retrieval dùng mạng neural mã hoá câu hỏi và đoạn văn thành vector dày đặc, khoảng 768 chiều. Hai câu cùng nghĩa sẽ có vector gần nhau dù khác chữ. Điểm liên quan là tích vô hướng giữa hai vector. Cách chạy chia hai giai đoạn: offline, mã hoá sẵn toàn bộ kho tài liệu và lưu vào index như FAISS; online, mỗi câu hỏi chỉ mã hoá một lần rồi tìm láng giềng gần nhất, đây chính là khối MIPS trong kiến trúc RAG. Ví dụ Truyện Kiều mà BM25 bỏ lỡ, giờ được tìm thấy vì hai câu nằm gần nhau trong không gian vector. Đại diện: DPR, Sentence-BERT và các embedding model hiện nay. Hạn chế: cần dữ liệu để huấn luyện encoder, và toàn bộ nghĩa của cả đoạn bị nén vào một vector nên dễ mất chi tiết, đôi khi kém BM25 với tên riêng hay mã hiếm.
+
+#### 2.4 ColBERT: late interaction ở mức token
+
+**Hình:**
+
+- Hàng trên: các token của câu hỏi, mỗi token một thanh vector nhỏ ($\mathbf{q}_1 \ldots \mathbf{q}_n$).
+- Hàng dưới: các token của đoạn văn, mỗi token một thanh vector ($\mathbf{d}_1 \ldots \mathbf{d}_m$), nhãn "tính sẵn offline".
+- Mỗi $\mathbf{q}_i$ nối bằng một nét đậm tới $\mathbf{d}_j$ khớp nhất (MaxSim), các nét mờ tới token khác. Cộng lại → điểm $S(q,d)=\sum_i \max_j \mathbf{q}_i^\top\mathbf{d}_j$.
+- Góc phải: so sánh nhỏ "1 vector / đoạn" (DPR) với "1 vector / token" (ColBERT), kèm chú thích index lớn hơn.
+
+**Speaker note** (1 phút):
+
+> Thời lượng: 1 phút. ColBERT đứng giữa hai cách trên. Thay vì nén cả đoạn thành một vector, nó giữ một vector cho mỗi token. Khi chấm điểm, với mỗi token của câu hỏi, ta tìm token khớp nhất trong đoạn văn, gọi là MaxSim, rồi cộng các điểm đó lại. Gọi là late interaction vì câu hỏi và đoạn văn vẫn mã hoá riêng, nên vector token của tài liệu tính sẵn được; chúng chỉ tương tác ở bước cuối bằng phép MaxSim rất nhẹ. Nhờ vậy ColBERT vừa hiểu nghĩa vừa khớp được chi tiết như tên riêng. Cái giá là bộ nhớ: đoạn 100 token cần lưu 100 vector thay vì một; ColBERTv2 nén để giảm. Trong thực tế người ta hay kết hợp: hybrid BM25 cộng dense, rồi rerank top-K bằng mô hình chính xác hơn. Vì vậy chọn retriever theo chất lượng cần đạt, dữ liệu sẵn có và ngân sách độ trễ.
+
+**Thời lượng:** 2.1 cũ 1 phút → 4 slide mới khoảng 4 phút 30 giây (+3 phút 30 giây).
+
 ## Để sau (chưa quyết)
 
 - Tách 4 chương thành 4 file `.tex` riêng (`parts/01_*.tex` … `04_*.tex`).
