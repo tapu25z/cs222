@@ -21,6 +21,11 @@ except ImportError:
 from .prompts import (
     build_prompt_messages,
     build_retry_prompt_messages,
+    build_extract_messages,
+    build_planner_messages,
+    build_symplanner_codegen_messages,
+    build_planonly_messages,
+    build_planonly_codegen_messages,
 )
 from .extractor import (
     extract_boxed_content,
@@ -421,12 +426,28 @@ def evaluate_program_aided(
         exec_res = {}
         raw_outputs = []
         attempt_history = []
+        extraction_note = None
+        planner_note = None
 
         while attempt <= max_retries:
             attempt += 1
             if attempt == 1:
-                messages = build_prompt_messages(method_name, question)
-                raw_output, token_count = llm.generate_chat(messages)
+                if method_name == "SymPlanner":
+                    extraction_note, extract_tokens = llm.generate_chat(build_extract_messages(question))
+                    planner_note, plan_tokens = llm.generate_chat(
+                        build_planner_messages(question, extraction_note)
+                    )
+                    messages = build_symplanner_codegen_messages(question, extraction_note, planner_note)
+                    raw_output, token_count = llm.generate_chat(messages)
+                    token_count += extract_tokens + plan_tokens
+                elif method_name == "PlanOnly":
+                    planner_note, plan_tokens = llm.generate_chat(build_planonly_messages(question))
+                    messages = build_planonly_codegen_messages(question, planner_note)
+                    raw_output, token_count = llm.generate_chat(messages)
+                    token_count += plan_tokens
+                else:
+                    messages = build_prompt_messages(method_name, question)
+                    raw_output, token_count = llm.generate_chat(messages)
             else:
                 messages = build_retry_prompt_messages(
                     question=question,
@@ -437,6 +458,12 @@ def evaluate_program_aided(
                     verification_status=verif_status,
                     verification_feedback=verif_feedback,
                 )
+                if method_name == "SymPlanner":
+                    messages[-1]["content"] += (
+                        f"\n\n# EXTRACTED STATE\n{extraction_note}\n\n# PLAN\n{planner_note}"
+                    )
+                elif method_name == "PlanOnly":
+                    messages[-1]["content"] += f"\n\n# PLAN\n{planner_note}"
                 raw_output, token_count = llm.generate_chat(messages, enable_thinking=False)
 
             total_tokens += token_count
@@ -509,6 +536,11 @@ def evaluate_program_aided(
             "raw_output": raw_outputs[-1] if raw_outputs else "",
             "raw_outputs": raw_outputs,
             "attempt_history": attempt_history,
+            **({"extraction_note": extraction_note, "planner_note": planner_note,
+                "symplanner_context": {"extraction": extraction_note, "plan": planner_note}}
+              if method_name == "SymPlanner" else
+              ({"planner_note": planner_note, "planonly_context": {"plan": planner_note}}
+               if method_name == "PlanOnly" else {})),
         })
         completed_problems.add(question)
         new_evaluated += 1
@@ -553,6 +585,40 @@ def evaluate_symcode(
         checkpoint_file=checkpoint_file,
         save_every=save_every,
         verbose=verbose,
+        mode="symcode",
+    )
+
+
+def evaluate_symplanner(
+    dataset: List[Dict[str, Any]],
+    llm: LLMRunner,
+    timeout: int = 15,
+    max_retries: int = 2,
+    checkpoint_file: Optional[str] = None,
+    save_every: int = 5,
+    verbose: bool = True,
+) -> List[Dict[str, Any]]:
+    """Extract state, plan a solution, then use the SymCode execution pipeline."""
+    return evaluate_program_aided(
+        "SymPlanner", dataset, llm, timeout=timeout, max_retries=max_retries,
+        checkpoint_file=checkpoint_file, save_every=save_every, verbose=verbose,
+        mode="symcode",
+    )
+
+
+def evaluate_planonly(
+    dataset: List[Dict[str, Any]],
+    llm: LLMRunner,
+    timeout: int = 15,
+    max_retries: int = 2,
+    checkpoint_file: Optional[str] = None,
+    save_every: int = 5,
+    verbose: bool = True,
+) -> List[Dict[str, Any]]:
+    """Plan directly from the problem, then use the SymCode execution pipeline."""
+    return evaluate_program_aided(
+        "PlanOnly", dataset, llm, timeout=timeout, max_retries=max_retries,
+        checkpoint_file=checkpoint_file, save_every=save_every, verbose=verbose,
         mode="symcode",
     )
 

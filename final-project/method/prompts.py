@@ -32,6 +32,78 @@ Fix the reported issue and preserve correct constraints. Do not explain.
 Recompute the target, use exact arithmetic where possible, use finite loops only,
 and print only the required final result in a boxed format."""
 
+EXTRACT_SYSTEM_PROMPT = """You extract the mathematical state of a problem for a later solver.
+
+Return ONLY these labeled lines:
+# Target: quantity/expression/object the problem asks for
+# Given: facts, numbers, definitions, equations, and relations
+# Constraints: domains, integer/positive/nonzero/range/order conditions
+# Output: number|symbolic|tuple|set|matrix|text|base_notation
+
+Rules:
+- Do not solve the problem.
+- Do not write code.
+- Keep each line short and factual."""
+
+PLANNER_SYSTEM_PROMPT = """You write a short solution plan for a Python/SymPy solver.
+
+Return ONLY numbered plan steps. Do not calculate or reveal the final answer,
+do not write Python code, include constraint checks when needed, and keep the
+plan short."""
+
+PLANONLY_SYSTEM_PROMPT = """You write a short solution plan for a Python/SymPy solver using only the original problem.
+
+Return ONLY numbered plan steps. Do not calculate or reveal the final answer,
+do not write Python code, include constraint checks when needed, and keep the
+plan short."""
+
+SYMPLANNER_CODEGEN_SYSTEM_PROMPT = SYMCODE_SYSTEM_PROMPT
+
+
+def build_extract_messages(question: str) -> List[Dict[str, str]]:
+    return [
+        {"role": "system", "content": EXTRACT_SYSTEM_PROMPT},
+        {"role": "user", "content": f"# PROBLEM\n{question}\n\nExtract the mathematical state only."},
+    ]
+
+
+def build_planner_messages(question: str, extraction: str) -> List[Dict[str, str]]:
+    return [
+        {"role": "system", "content": PLANNER_SYSTEM_PROMPT},
+        {"role": "user", "content": f"# PROBLEM\n{question}\n# EXTRACTED STATE\n{extraction}\n\nWrite the plan only."},
+    ]
+
+
+def build_planonly_messages(question: str) -> List[Dict[str, str]]:
+    return [
+        {"role": "system", "content": PLANONLY_SYSTEM_PROMPT},
+        {"role": "user", "content": f"# PROBLEM\n{question}\n\nWrite a short solution plan only."},
+    ]
+
+
+def build_symplanner_codegen_messages(question: str, extraction: str, plan: str) -> List[Dict[str, str]]:
+    user = (
+        f"# PROBLEM\n{question}\n\n# EXTRACTED STATE\n{extraction}\n\n# PLAN\n{plan}\n\n"
+        "Use the problem, extraction, and plan to solve the requested target. "
+        "Return executable Python code only enclosed in a ```python ... ``` block."
+    )
+    return [
+        {"role": "system", "content": SYMPLANNER_CODEGEN_SYSTEM_PROMPT},
+        {"role": "user", "content": user},
+    ]
+
+
+def build_planonly_codegen_messages(question: str, plan: str) -> List[Dict[str, str]]:
+    user = (
+        f"# PROBLEM\n{question}\n\n# PLAN\n{plan}\n\n"
+        "Use the problem and plan to solve the requested target. "
+        "Return executable Python code only enclosed in a ```python ... ``` block."
+    )
+    return [
+        {"role": "system", "content": SYMCODE_SYSTEM_PROMPT},
+        {"role": "user", "content": user},
+    ]
+
 
 def build_prompt_messages(method: str, question: str) -> List[Dict[str, str]]:
     if method == "SymCode":

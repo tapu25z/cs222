@@ -4,6 +4,8 @@ Thực hiện kiểm tra tính nhất quán toán học, ràng buộc miền gi�
 hoàn toàn độc lập, KHÔNG sử dụng hoặc làm lộ đáp án chuẩn (ground truth).
 """
 
+from __future__ import annotations
+
 import re
 from typing import Tuple, Optional, Any
 

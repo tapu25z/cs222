@@ -25,12 +25,15 @@ from typing import Any, Dict, List, Optional
 from method.extractor import check_exact_match, extract_answer_fallback, extract_python_code
 from method.ollama_model import OllamaRunner, read_api_key
 from method.paper_prompts import (build_debug_messages, build_geo_debug_messages, build_lean_debug_messages,
-                                  build_messages)
+                                  build_extract_messages, build_planner_messages,
+                                  build_symplanner_codegen_messages, build_planonly_messages,
+                                  build_planonly_codegen_messages, build_messages)
 from method.subprocess_exec import run_python
 from method.lean_exec import check_lean
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATASETS = {
+    "scibench_physics": os.path.join(HERE, "data", "scibench_physics.jsonl"),
     "olympiadbench": os.path.join(HERE, "data", "olympiadbench", "OE_TO_maths_en_COMP.jsonl"),
     # 200-problem subset, random.Random(42), stratified by subject (largest remainder), original order.
     "olympiadbench200": os.path.join(HERE, "data", "olympiadbench", "OE_TO_maths_en_COMP_subset200_seed42.jsonl"),
@@ -40,16 +43,16 @@ DATASETS = {
     # MATH-500 Geometry (41) + OlympiadBench-200 Geometry (38); original ids and metadata, "source" tag.
     "geometry79": os.path.join(HERE, "data", "geometry79.jsonl"),
 }
-METHODS = ["CoT", "Decomposition", "SymCode"]
+METHODS = ["CoT", "Decomposition", "SymCode", "SymPlanner", "PlanOnly"]
 # Ablations (paper Table 4): single attempt, no self-debug loop.
 ABLATIONS = ["SymCode-NoVerify", "SymCode-NoSymPy"]
 # Our extension: Python/SymPy computes, a Lean 4 core proof (no Mathlib) verifies, repair loop.
 EXTENSIONS = ["SymCode-Lean", "SymCode-Geo"]
 
 
-def load_items(name: str, num_samples: Optional[int]) -> List[Dict[str, Any]]:
+def load_items(name: str, num_samples: Optional[int], dataset_path: Optional[str] = None) -> List[Dict[str, Any]]:
     items = []
-    with open(DATASETS[name], encoding="utf-8") as f:
+    with open(dataset_path or DATASETS[name], encoding="utf-8") as f:
         for line in f:
             if line.strip():
                 r = json.loads(line)
@@ -185,6 +188,16 @@ def grade(pred: Optional[str], item: Dict[str, Any], seconds: int = 10) -> bool:
                     return True
             except ValueError:
                 pass
+        # SciBench's official textbook score accepts predictions within 5% relative error.
+        rel_tol = raw.get("relative_tolerance")
+        if rel_tol is not None:
+            try:
+                gt_value = float(item["answer"].strip("$"))
+                pred_value = float(pred)
+                if abs(pred_value - gt_value) <= abs(gt_value) * float(rel_tol):
+                    return True
+            except (ValueError, TypeError):
+                pass
         return False
     finally:
         signal.signal(signal.SIGALRM, old)
@@ -206,8 +219,8 @@ def run_prose(method: str, item: Dict[str, Any], llm: OllamaRunner) -> Dict[str,
 
 
 def run_symcode(item: Dict[str, Any], llm: OllamaRunner, max_retries: int, timeout: int,
-                method: str = "SymCode") -> Dict[str, Any]:
-    messages = build_messages(method, item)
+                method: str = "SymCode", initial_messages=None) -> Dict[str, Any]:
+    messages = initial_messages or build_messages(method, item)
     attempts = []
     tokens = content_chars = thinking_chars = 0
     for attempt in range(max_retries + 1):
@@ -258,6 +271,36 @@ def run_symcode(item: Dict[str, Any], llm: OllamaRunner, max_retries: int, timeo
         "uses_assert": first["uses_assert"],
         "attempts": attempts,
     }
+
+
+def run_symplanner(item: Dict[str, Any], llm: OllamaRunner, max_retries: int, timeout: int) -> Dict[str, Any]:
+    """Extract the problem state and plan before using the SymCode execution loop."""
+    extraction_out = llm.chat(build_extract_messages(item))
+    plan_out = llm.chat(build_planner_messages(item, extraction_out["content"]))
+    code_messages = build_symplanner_codegen_messages(item, extraction_out["content"], plan_out["content"])
+    result = run_symcode(item, llm, max_retries, timeout, method="SymPlanner", initial_messages=code_messages)
+    result["extraction_note"] = extraction_out["content"]
+    result["planner_note"] = plan_out["content"]
+    result["symplanner_context"] = {"extraction": extraction_out["content"], "plan": plan_out["content"]}
+    result["output_tokens"] += extraction_out["eval_count"] + plan_out["eval_count"]
+    result["calls"] += 2
+    result["stage_output_tokens"] = {
+        "extract": extraction_out["eval_count"], "plan": plan_out["eval_count"]
+    }
+    return result
+
+
+def run_planonly(item: Dict[str, Any], llm: OllamaRunner, max_retries: int, timeout: int) -> Dict[str, Any]:
+    """Plan from the original problem, then use the SymCode execution loop."""
+    plan_out = llm.chat(build_planonly_messages(item))
+    code_messages = build_planonly_codegen_messages(item, plan_out["content"])
+    result = run_symcode(item, llm, max_retries, timeout, method="PlanOnly", initial_messages=code_messages)
+    result["planner_note"] = plan_out["content"]
+    result["planonly_context"] = {"plan": plan_out["content"]}
+    result["output_tokens"] += plan_out["eval_count"]
+    result["calls"] += 1
+    result["stage_output_tokens"] = {"plan": plan_out["eval_count"]}
+    return result
 
 
 def _fenced_blocks(text: str, langs) -> List[str]:
@@ -408,6 +451,8 @@ def run_symcode_geo(item: Dict[str, Any], llm: OllamaRunner, max_retries: int, t
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--dataset", required=True, choices=sorted(DATASETS))
+    p.add_argument("--dataset-path", default=None,
+                   help="Optional JSONL override with id, problem, and answer fields.")
     p.add_argument("--methods", nargs="+", default=METHODS, choices=METHODS + ABLATIONS + EXTENSIONS)
     p.add_argument("--model", default="gpt-oss:20b")
     p.add_argument("--host", default="https://ollama.com")
@@ -420,6 +465,8 @@ def main():
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--num-samples", type=int, default=None)
     p.add_argument("--output-file", default=None)
+    p.add_argument("--summary-file", default=None,
+                   help="Optional live Markdown accuracy summary for CoT, Decomposition, and code methods")
     args = p.parse_args()
 
     api_key = read_api_key(args.api_key_file)
@@ -432,14 +479,16 @@ def main():
     out_path = args.output_file or os.path.join(HERE, "results", f"{args.dataset}_{args.model.replace(':', '-')}.jsonl")
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     done = set()
+    existing_rows = []
     if os.path.exists(out_path):
         with open(out_path, encoding="utf-8") as f:
             for line in f:
                 if line.strip():
                     r = json.loads(line)
+                    existing_rows.append(r)
                     done.add((r["id"], r["method"]))
 
-    items = load_items(args.dataset, args.num_samples)
+    items = load_items(args.dataset, args.num_samples, args.dataset_path)
     tasks = [(it, m) for it in items for m in args.methods if (it["id"], m) not in done]
     print(f"[INFO] {args.dataset}: {len(items)} problems, {len(tasks)} tasks to run "
           f"({len(done)} already done) -> {out_path}", flush=True)
@@ -452,6 +501,10 @@ def main():
         t0 = time.time()
         if method == "SymCode":
             rec = run_symcode(item, llm, args.max_retries, args.timeout)
+        elif method == "SymPlanner":
+            rec = run_symplanner(item, llm, args.max_retries, args.timeout)
+        elif method == "PlanOnly":
+            rec = run_planonly(item, llm, args.max_retries, args.timeout)
         elif method in ABLATIONS:
             rec = run_symcode(item, llm, 0, args.timeout, method=method)
         elif method == "SymCode-Lean":
@@ -463,7 +516,35 @@ def main():
         rec["seconds"] = round(time.time() - t0, 1)
         return item, method, rec
 
+    # Seed live accuracy counters from completed rows so resumed runs display
+    # totals for the whole shared output file, not only tasks from this process.
     stats: Dict[str, List[int]] = {}
+    for r in existing_rows:
+        method = r.get("method")
+        if method == "SymCode":
+            if "first_is_correct" in r:
+                stats.setdefault("SymCode", []).append(int(bool(r["first_is_correct"])))
+            if "is_correct" in r:
+                stats.setdefault("SymCode+", []).append(int(bool(r["is_correct"])))
+        elif method in ("CoT", "Decomposition", "SymPlanner", "PlanOnly") and "is_correct" in r:
+            stats.setdefault(method, []).append(int(bool(r["is_correct"])))
+
+    def write_accuracy_summary():
+        if not args.summary_file:
+            return
+        summary_path = args.summary_file
+        os.makedirs(os.path.dirname(os.path.abspath(summary_path)), exist_ok=True)
+        labels = ("CoT", "Decomposition", "SymCode", "SymCode+", "SymPlanner", "PlanOnly")
+        lines = []
+        for label in labels:
+            values = stats.get(label, [])
+            lines.append(f"- {label}: **{sum(values)}/{len(values)} đúng**")
+        tmp_path = summary_path + ".tmp"
+        with open(tmp_path, "w", encoding="utf-8") as summary:
+            summary.write("\n".join(lines) + "\n")
+        os.replace(tmp_path, summary_path)
+
+    write_accuracy_summary()
     start = time.time()
     n_done = 0
     with ThreadPoolExecutor(max_workers=args.workers) as pool, open(out_path, "a", encoding="utf-8") as fout:
@@ -475,7 +556,7 @@ def main():
                 print(f"[ERROR] task failed: {exc}", flush=True)
                 continue
             rec["is_correct"] = grade(rec["predicted"], item)
-            if method in ("SymCode", "SymCode-Lean", "SymCode-Geo"):
+            if method in ("SymCode", "SymPlanner", "PlanOnly", "SymCode-Lean", "SymCode-Geo"):
                 rec["first_is_correct"] = grade(rec["first_predicted"], item)
             row = {"dataset": args.dataset, "id": item["id"], "method": method,
                    "subject": item.get("subject"), "ground_truth": item["answer"],
@@ -492,11 +573,21 @@ def main():
             if method == "SymCode-Lean":
                 stats.setdefault("SymCode-Lean-1st", []).append(int(rec["first_is_correct"]))
                 stats.setdefault("Lean-verified", []).append(int(rec["lean_verified"]))
+            write_accuracy_summary()
             el = time.time() - start
-            acc = " | ".join(f"{k} {100*sum(v)/len(v):.1f}% ({len(v)})" for k, v in sorted(stats.items()))
+            acc = " | ".join(
+                f"{k} {sum(v)}/{len(v)} ({100*sum(v)/len(v):.1f}%)"
+                for k, v in sorted(stats.items()) if v
+            )
+            if n_done:
+                eta_seconds = max(0.0, (len(tasks) - n_done) * el / n_done)
+                eta_minutes = int(eta_seconds // 60)
+                eta = f"{eta_minutes // 60}h{eta_minutes % 60:02d}m"
+            else:
+                eta = "estimating"
             print(f"[{n_done}/{len(tasks)} {el/60:.1f}m] {method} id={item['id']} "
-                  f"pred={str(rec['predicted'])[:40]!r} gt={item['answer'][:30]!r} "
-                  f"{'OK' if rec['is_correct'] else 'X'} || {acc}", flush=True)
+                  f"answer={str(rec['predicted'])[:40]!r} / GT={item['answer'][:30]!r} "
+                  f"{'OK' if rec['is_correct'] else 'X'} || {acc} || ETA {eta}", flush=True)
     print("[DONE]", flush=True)
 
 

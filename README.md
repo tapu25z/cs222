@@ -8,9 +8,9 @@ Repo này lưu tài liệu đọc về language agents, tool use, prompting và 
 |---|---|
 | [`agent-tooluse/`](agent-tooluse/) | Bài đọc về language agents và cách mô hình sử dụng công cụ: Language Agents, ReAct, Toolformer. |
 | [`prompt-peft/`](prompt-peft/) | Một số hướng nghiên cứu nâng cao về prompt learning và PEFT. |
-| [`final-project/`](final-project/) | Code benchmark SymCode trên MATH-500, kèm hai baseline Direct và Chain-of-Thought. |
+| [`final-project/`](final-project/) | Code benchmark SymCode, SymPlanner và PlanOnly trên MATH-500, kèm hai baseline Direct và Chain-of-Thought. |
 
-## Đồ án SymCode
+## Đồ án SymCode, SymPlanner và PlanOnly
 
 Phần code và hướng dẫn cài đặt chi tiết nằm trong [`final-project/README.md`](final-project/README.md). Runner đánh giá ba phương pháp trên bộ test MATH-500 và lưu checkpoint/kết quả vào `final-project/results/`.
 
@@ -21,7 +21,7 @@ cd final-project
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python run_benchmark.py --num-samples 5 --methods SymCode CoT Direct \
+python run_benchmark.py --num-samples 5 --methods SymCode SymPlanner PlanOnly CoT Direct \
   --output-file results/math500_smoke.json
 ```
 
@@ -29,7 +29,7 @@ Chạy toàn bộ MATH-500:
 
 ```bash
 cd final-project
-python run_benchmark.py --methods SymCode CoT Direct \
+python run_benchmark.py --methods SymCode SymPlanner PlanOnly CoT Direct \
   --output-file results/math500_results.json
 ```
 

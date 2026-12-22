@@ -173,6 +173,8 @@ def answer_format_note(item: Dict) -> str:
         notes.append("The problem has multiple answers; put all of them in the box, separated by commas.")
     if raw.get("unit"):
         notes.append(f"The unit of the answer is {raw['unit']}; do not include the unit in the box.")
+    if raw.get("subject") == "Physics":
+        notes.append("This is a physics problem. Use the relevant physical laws and keep units consistent; put only the numerical value in the final box.")
     if raw.get("answer_type") == "Interval":
         notes.append("The answer is an interval; write it in interval notation.")
     return ("\n\n" + " ".join(notes)) if notes else ""
@@ -190,6 +192,8 @@ def build_messages(method: str, item: Dict) -> List[Dict[str, str]]:
         content = SYMCODE_LEAN_PROMPT.replace("{problem_text}", text)
     elif method == "SymCode-Geo":
         content = SYMCODE_GEO_PROMPT.replace("{problem_text}", text)
+    elif method == "SymPlanner":
+        content = SYMCODE_PAPER_PROMPT.replace("{problem_text}", text)
     elif method in ABLATION_PROMPTS:
         content = ABLATION_PROMPTS[method].replace("{problem_text}", text)
     elif method == "CoT":
@@ -199,6 +203,31 @@ def build_messages(method: str, item: Dict) -> List[Dict[str, str]]:
     else:
         raise ValueError(method)
     return [{"role": "user", "content": content}]
+
+
+def build_extract_messages(item: Dict) -> List[Dict[str, str]]:
+    from .prompts import build_extract_messages as build
+    return build(problem_text(item))
+
+
+def build_planner_messages(item: Dict, extraction: str) -> List[Dict[str, str]]:
+    from .prompts import build_planner_messages as build
+    return build(problem_text(item), extraction)
+
+
+def build_symplanner_codegen_messages(item: Dict, extraction: str, plan: str) -> List[Dict[str, str]]:
+    from .prompts import build_symplanner_codegen_messages as build
+    return build(problem_text(item), extraction, plan)
+
+
+def build_planonly_messages(item: Dict) -> List[Dict[str, str]]:
+    from .prompts import build_planonly_messages as build
+    return build(problem_text(item))
+
+
+def build_planonly_codegen_messages(item: Dict, plan: str) -> List[Dict[str, str]]:
+    from .prompts import build_planonly_codegen_messages as build
+    return build(problem_text(item), plan)
 
 
 def build_debug_messages(history: List[Dict[str, str]], prev_output: str, error: str) -> List[Dict[str, str]]:

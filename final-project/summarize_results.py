@@ -15,7 +15,8 @@ PAPER = {
     "olympiadbench": {"CoT": 22.4, "ToT": 24.8, "Decomposition": 23.2, "SymCode": 35.2, "SymCode+": 38.4},
     "aime24+25": {"CoT": 11.6, "ToT": 10.0, "Decomposition": 11.6, "SymCode": 18.3, "SymCode+": 21.6},
 }
-ORDER = ["CoT", "Decomposition", "SymCode", "SymCode+"]
+ORDER = ["CoT", "Decomposition", "SymCode", "SymCode+", "SymPlanner", "PlanOnly"]
+PAPER_ORDER = ["CoT", "ToT", "Decomposition", "SymCode", "SymCode+"]
 
 
 def load(paths: List[str]) -> List[Dict]:
@@ -39,6 +40,9 @@ def expand(rows: List[Dict]) -> List[Dict]:
                         "truncated": r["attempts"][0].get("done_reason") == "length"})
             out.append({**r, "method": "SymCode+", "tokens": r["output_tokens"],
                         "truncated": any(a.get("done_reason") == "length" for a in r["attempts"])})
+        elif r["method"] in ("SymPlanner", "PlanOnly"):
+            out.append({**r, "tokens": r["output_tokens"],
+                        "truncated": any(a.get("done_reason") == "length" for a in r.get("attempts", []))})
         else:
             out.append({**r, "tokens": r["output_tokens"], "truncated": r.get("done_reason") == "length"})
     return out
@@ -65,7 +69,7 @@ def main():
 
     lines = []
     w = lines.append
-    datasets = [d for d in ["math500", "olympiadbench", "aime25", "aime24", "aime24+25"] if any(k[0] == d for k in by)]
+    datasets = [d for d in ["scibench_physics", "math500", "olympiadbench", "aime25", "aime24", "aime24+25"] if any(k[0] == d for k in by)]
     cfg = rows[0].get("config", {}) if rows else {}
     w(f"## Accuracy (%) — {cfg.get('model')}, reasoning {cfg.get('think')}, SymCode+ retries={cfg.get('max_retries')}, via Ollama API\n")
     w("| Method | " + " | ".join(datasets) + " |")
@@ -77,7 +81,7 @@ def main():
     w("| Dataset | Method | Paper | Ours | Diff (pp) |")
     w("|---|---|---|---|---|")
     for d, paper in PAPER.items():
-        for m in ORDER + ["ToT"]:
+        for m in PAPER_ORDER:
             items = by.get((d, m), [])
             ours = 100 * sum(i["is_correct"] for i in items) / len(items) if items else None
             w(f"| {d} | {m} | {paper[m]:.1f} | {'-' if ours is None else f'{ours:.1f}'} | "
@@ -101,7 +105,7 @@ def main():
                 continue
             tok = sum(i["tokens"] for i in items) / len(items)
             trunc = 100 * sum(1 for i in items if i["truncated"]) / len(items)
-            if m.startswith("SymCode"):
+            if m in ("SymCode", "SymCode+", "SymPlanner", "PlanOnly"):
                 act = f"{100 * sum(1 for i in items if i['debug_activated']) / len(items):.1f}%" if m == "SymCode+" else "-"
                 key = "first_exec_status" if m == "SymCode" else "exec_status"
                 ok = f"{100 * sum(1 for i in items if i[key] == 'success') / len(items):.1f}%"

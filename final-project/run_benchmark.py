@@ -1,4 +1,4 @@
-"""Run the MATH-500 benchmark with Direct, Chain-of-Thought, and SymCode."""
+"""Run MATH-500 with Direct, CoT, SymCode, SymPlanner, and PlanOnly."""
 
 import os
 import sys
@@ -16,6 +16,7 @@ from method import (
 from method.direct import evaluate as evaluate_direct
 from method.cot import evaluate as evaluate_cot
 from method.symcode import evaluate as evaluate_symcode
+from method.evaluator import evaluate_symplanner, evaluate_planonly
 
 
 MODEL_PRESETS = {
@@ -56,7 +57,7 @@ MODEL_PRESETS = {
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="MATH-500 benchmark: Direct, CoT, and SymCode"
+        description="MATH-500 benchmark: Direct, CoT, SymCode, SymPlanner, and PlanOnly"
     )
     parser.add_argument(
         "--dataset",
@@ -74,8 +75,8 @@ def parse_args():
     parser.add_argument(
         "--methods",
         nargs="+",
-        default=["Direct", "CoT", "SymCode"],
-        choices=["Direct", "CoT", "SymCode"],
+        default=["Direct", "CoT", "SymCode", "SymPlanner", "PlanOnly"],
+        choices=["Direct", "CoT", "SymCode", "SymPlanner", "PlanOnly"],
         help="Methods to evaluate."
     )
     parser.add_argument(
@@ -363,6 +364,16 @@ def _run_single_method(
             [item], llm, timeout=args.timeout, max_retries=args.max_retries,
             checkpoint_file=output_file, save_every=1, verbose=False
         )
+    if method == "SymPlanner":
+        return evaluate_symplanner(
+            [item], llm, timeout=args.timeout, max_retries=args.max_retries,
+            checkpoint_file=output_file, save_every=1, verbose=False
+        )
+    if method == "PlanOnly":
+        return evaluate_planonly(
+            [item], llm, timeout=args.timeout, max_retries=args.max_retries,
+            checkpoint_file=output_file, save_every=1, verbose=False
+        )
     raise ValueError(f"Phuong phap khong hop le: {method}")
 
 
@@ -516,6 +527,16 @@ def main():
             elif method == "SymCode":
                 benchmark_data["results"]["SymCode"] = evaluate_symcode(
                     dataset, llm, timeout=args.timeout, max_retries=args.max_retries, checkpoint_file=output_file, save_every=args.save_every
+                )
+            elif method == "SymPlanner":
+                benchmark_data["results"]["SymPlanner"] = evaluate_symplanner(
+                    dataset, llm, timeout=args.timeout, max_retries=args.max_retries,
+                    checkpoint_file=output_file, save_every=args.save_every
+                )
+            elif method == "PlanOnly":
+                benchmark_data["results"]["PlanOnly"] = evaluate_planonly(
+                    dataset, llm, timeout=args.timeout, max_retries=args.max_retries,
+                    checkpoint_file=output_file, save_every=args.save_every
                 )
             live_accuracy = _refresh_live_accuracy(benchmark_data)
             _write_json_atomic(benchmark_data, output_file)
