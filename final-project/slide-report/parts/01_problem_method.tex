@@ -112,6 +112,42 @@
   Từ slide này về sau: SymCode là một lượt, SymCode+ là có vòng sửa lỗi.}
 \end{frame}
 
+% ------------------------------------------------------------------ 1.3 SymPy
+\begin{frame}{1.3\quad Pipeline SymCode}
+  \Sub{SymPy là gì? Thư viện Python làm toán bằng ký hiệu, giống giải trên giấy}
+  \vspace{0.2em}
+  \centering
+  \begin{tikzpicture}[
+      cell/.style={rectangle, rounded corners=4pt, line width=0.9pt, minimum height=0.74cm,
+                   align=center, inner sep=3pt},
+      paper/.style={cell, draw=StepABd, fill=StepABg, text width=3.3cm, font=\small},
+      code/.style={cell, draw=StepCBd, fill=StepCBg, text width=5.4cm, font=\ttfamily\fontsize{7.8}{10}\selectfont},
+      res/.style={cell, draw=PassBd, fill=GoodBg, text width=3.0cm, font=\small},
+      head/.style={font=\HeavyFont\fontsize{9.5}{12}\selectfont, text=Navy}]
+    \node[head] at (0,0.85) {Trên giấy};
+    \node[head] at (5.15,0.85) {Viết bằng SymPy};
+    \node[head] at (10.15,0.85) {Kết quả};
+    \foreach \y/\a/\b/\c in {
+      0/{Rút gọn $\sqrt{8}$}/{sp.sqrt(8)}/{$2\sqrt{2}$},
+      -0.92/{Tính $\frac13 + \frac16$}/{sp.Rational(1,3)+sp.Rational(1,6)}/{$\frac12$},
+      -1.84/{Khai triển $(x+1)^2$}/{sp.expand((x+1)**2)}/{$x^2 + 2x + 1$},
+      -2.76/{Giải $x^2 - 4 = 0$}/{sp.solve(x**2 - 4, x)}/{$[-2,\ 2]$}} {
+      \node[paper] (p) at (0,\y) {\a};
+      \node[code]  (c) at (5.15,\y) {\b};
+      \node[res]   (r) at (10.15,\y) {\c};
+      \draw[arr] (p) -- (c); \draw[arr] (c) -- (r);
+    }
+  \end{tikzpicture}
+  \par\raggedright
+  \Takeaway{LLM viết cột giữa, SymPy tính ra cột cuối, không làm tròn.}
+  \Source{Section 3.1 (Symbolic Formulation) · Meurer et al., 2017 · ví dụ của nhóm, đã chạy}
+  \note{SymPy là thư viện làm toán bằng ký hiệu của Python. Python thường tính căn 8 ra 2.828..., còn SymPy trả về 2 căn 2 như mình viết trên giấy.
+
+  Đi theo một hàng là đủ, ví dụ hàng cuối: đề yêu cầu giải phương trình, LLM viết lệnh solve, SymPy trả nghiệm.
+
+  Lưu ý: SymPy không hiểu đề bài. LLM viết sai phương trình thì SymPy vẫn giải ra một đáp án sai.}
+\end{frame}
+
 % ------------------------------------------------------------------ 1.3.1 prompt
 \begin{frame}{1.3\quad Pipeline SymCode}
   \Sub{1.3.1 Prompt SymCode: 6 yêu cầu trong một prompt}
