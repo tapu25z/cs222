@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>README – Nhóm 5 – SymCode</title>
+<!-- Nguồn của ../README_Group5_Symcode.pdf. In ra PDF bằng Chrome/Chromium, khổ A4. -->
+<style>
+@font-face{font-family:BVP;font-weight:400;src:url(fonts/BeVietnamPro-Regular.ttf)}
+@font-face{font-family:BVP;font-weight:400;font-style:italic;src:url(fonts/BeVietnamPro-Italic.ttf)}
+@font-face{font-family:BVP;font-weight:600;src:url(fonts/BeVietnamPro-SemiBold.ttf)}
+@font-face{font-family:BVP;font-weight:700;src:url(fonts/BeVietnamPro-Bold.ttf)}
+@page{size:A4;margin:14mm 17mm 15mm}
+*{box-sizing:border-box}
+body{margin:0;font:400 9.5pt/1.45 BVP,sans-serif;color:#1a2233}
+a{color:#1d45c9;text-decoration:none}
+.school{display:flex;align-items:center;gap:10px;font-size:8.5pt;line-height:1.4;color:#475166}
+.school img{height:30px}
+h1{font-size:17.5pt;line-height:1.25;margin:14px 0 2px;color:#0f2a6b}
+.sub{margin:0 0 12px;color:#475166}
+.meta{border-top:1.5pt solid #1d45c9;border-bottom:.6pt solid #cfd6e2;padding:9px 0;display:grid;grid-template-columns:78px 1fr;gap:3px 12px}
+.meta b{font-weight:600;color:#475166}.meta span{font-weight:400}.meta .n{font-weight:600}
+h2{font-size:13.5pt;line-height:1.3;color:#0f2a6b;margin:15px 0 5px;break-after:avoid}
+h3{font-size:10.5pt;font-weight:600;margin:10px 0 3px;break-after:avoid}
+p{margin:0 0 7px}ul,ol{margin:0 0 7px;padding-left:18px}li{margin:2px 0}
+table{border-collapse:collapse;width:100%;margin:5px 0 9px;font-size:8.8pt;line-height:1.38;break-inside:avoid}
+th{font-weight:600;text-align:left;border-bottom:1pt solid #1d45c9;padding:3px 8px 3px 0;vertical-align:bottom}
+td{border-bottom:.5pt solid #d9dfe9;padding:3px 8px 3px 0;vertical-align:top}
+.num th:not(:first-child),.num td:not(:first-child){text-align:right;white-space:nowrap}
+td:first-child{white-space:nowrap;font-weight:600}
+code,pre{font-family:"DejaVu Sans Mono",monospace;font-size:7.8pt}
+pre{background:#f4f6fb;border-left:2pt solid #1d45c9;padding:7px 10px;margin:4px 0 9px;line-height:1.5;white-space:pre-wrap;break-inside:avoid}
+.note{font-size:8.8pt;color:#475166}
+</style></head><body>
+<div class="school"><img src="figure/deck/uit_logo.png" alt=""><div>ĐẠI HỌC QUỐC GIA TP. HỒ CHÍ MINH<br><b>TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN</b></div></div>
+<h1>SymCode: Suy luận toán học bằng mã có thể kiểm chứng</h1>
+<p class="sub">Hướng dẫn tái lập thực nghiệm · Đồ án cuối kỳ CS222, Xử lí ngôn ngữ tự nhiên nâng cao</p>
+<div class="meta">
+<b>Nhóm 5</b><span class="n">Bùi Huỳnh Tây, Lê Thiên Quân, Đoàn Hồng Bảo</span>
+<b>GitHub</b><span><a href="https://github.com/tapu25z/cs222">https://github.com/tapu25z/cs222</a> (mã nguồn nằm trong thư mục <code>final-project/</code>)</span>
+<b>Bài báo gốc</b><span>S. Bagheri Nezhad, Y. Li, A. Agrawal. <i>SymCode: A Neurosymbolic Approach to Mathematical Reasoning via Verifiable Code Generation</i>. Findings of EACL 2026. <a href="https://aclanthology.org/2026.findings-eacl.76/">ACL Anthology</a>, <a href="https://arxiv.org/abs/2510.25975">arXiv:2510.25975</a></span>
+</div>
+
+<h2>1. Tổng quan</h2>
+<p>Repo này chứa mã nguồn, dữ liệu và cấu hình để tái lập các thực nghiệm của nhóm về SymCode. Phương pháp này yêu cầu mô hình ngôn ngữ viết lời giải dưới dạng chương trình Python/SymPy, chạy chương trình để lấy đáp án và tự sửa khi code lỗi. Thực nghiệm gồm ba phần:</p>
+<ol><li>Tái lập SymCode và các baseline của bài báo trên MATH-500, OlympiadBench và AIME.</li>
+<li>Mở rộng đánh giá sang Vật lý với SciBench Physics.</li>
+<li>Đánh giá SymPlanner, phương pháp nhóm đề xuất, cùng biến thể đối chứng PlanOnly.</li></ol>
+
+<h2>2. Thiết lập thực nghiệm</h2>
+<h3>2.1. Cấu hình chung</h3>
+<table><tr><th style="width:25%">Thành phần</th><th>Giá trị</th><th>Tham số</th></tr>
+<tr><td>Mô hình</td><td><code>gpt-oss:20b</code>, gọi qua Ollama API (<code>https://ollama.com</code>)</td><td><code style="white-space:nowrap">--model</code></td></tr>
+<tr><td>Mức reasoning</td><td>High</td><td><code style="white-space:nowrap">--think high</code></td></tr>
+<tr><td>Giới hạn output</td><td>32.768 token mỗi lần gọi, tính cả phần reasoning</td><td><code style="white-space:nowrap">--max-new-tokens 32768</code></td></tr>
+<tr><td>Temperature</td><td>Không đặt, dùng mặc định của mô hình trên Ollama</td><td><code style="white-space:nowrap">--temperature</code></td></tr>
+<tr><td>Số lượt tự sửa lỗi</td><td>Tối đa 2 lượt sau lần chạy đầu</td><td><code style="white-space:nowrap">--max-retries 2</code></td></tr>
+<tr><td>Thời gian chạy code</td><td>Tối đa 30 giây mỗi chương trình, chạy trong tiến trình Python riêng</td><td><code style="white-space:nowrap">--timeout 30</code></td></tr>
+<tr><td>Số request đồng thời</td><td>1</td><td><code style="white-space:nowrap">--workers 1</code></td></tr></table>
+<h3>2.2. Dữ liệu</h3>
+<table><tr><th>Bộ dữ liệu</th><th style="width:62px">Số bài</th><th>Cách chọn</th></tr>
+<tr><td>MATH-500</td><td>500</td><td>Toàn bộ tập kiểm tra</td></tr>
+<tr><td>OlympiadBench-200</td><td>200</td><td>Lấy từ 674 bài <code>OE_TO_maths_en_COMP</code>, phân tầng theo chủ đề, seed 42: Đại số 78, Tổ hợp 46, Hình học 38, Số học 38</td></tr>
+<tr><td>AIME 2024 + 2025</td><td>60</td><td>30 bài mỗi năm</td></tr>
+<tr><td>SciBench Physics</td><td>227</td><td>Ba sách Vật lý của SciBench: <code>thermo</code> 83, <code>fund</code> 81, <code>class</code> 63</td></tr>
+<tr><td>SciBench khó</td><td>47</td><td>Các bài SciBench Physics mà CoT, SymCode và SymCode+ đều sai, lọc bằng script ở mục 4.4</td></tr>
+<tr><td>MATH-500 tập con</td><td>60</td><td>Lấy từ MATH-500 với seed 42, dùng cho PlanOnly và SymPlanner</td></tr></table>
+<p>Dữ liệu có sẵn trong <code>data/</code>, không cần tải thêm. Riêng tập SciBench khó được tạo khi chạy mục 4.4.</p>
+
+<h3>2.3. Phương pháp so sánh</h3>
+<table><tr><th>Phương pháp</th><th>Mô tả</th></tr>
+<tr><td>CoT</td><td>Suy luận từng bước bằng lời, không chạy code</td></tr>
+<tr><td>Decomposition</td><td>Chia bài toán thành các bài toán con, giải lần lượt bằng lời</td></tr>
+<tr><td>SymCode</td><td>Sinh code SymPy theo prompt của bài báo (Listing 1), lấy kết quả lần chạy đầu</td></tr>
+<tr><td>SymCode+</td><td>SymCode kèm vòng tự sửa lỗi. Một lần chạy cho ra cả kết quả SymCode và SymCode+</td></tr>
+<tr><td>PlanOnly</td><td>Lập kế hoạch → sinh code → tự sửa lỗi</td></tr>
+<tr><td>SymPlanner</td><td>Phương pháp do nhóm đề xuất: trích xuất dữ kiện → lập kế hoạch → sinh code → tự sửa lỗi. So với PlanOnly để đo riêng tác dụng của bước trích xuất</td></tr>
+<tr><td>Ablation</td><td><code>SymCode-NoVerify</code> bỏ bước kiểm chứng; <code>SymCode-NoSymPy</code> bỏ kiểm chứng và SymPy. Cả hai chỉ chạy một lượt, trên AIME</td></tr></table>
+
+<h3>2.4. Cách chấm điểm</h3>
+<ul><li><b>Toán:</b> đáp án phải khớp với đáp án chuẩn theo giá trị số, biểu thức ký hiệu hoặc tập hợp (không xét thứ tự). Không tính điểm từng phần.</li>
+<li><b>SciBench Physics:</b> chấp nhận sai số tương đối 5%, theo chuẩn của SciBench.</li></ul>
+
+
+<h2>3. Cài đặt môi trường</h2>
+<p><b>Yêu cầu:</b> macOS, Linux hoặc WSL; Python 3.10 trở lên; kết nối Internet; API key của Ollama (tạo tại <a href="https://ollama.com/settings/keys">ollama.com/settings/keys</a>). Mô hình chạy trên máy chủ Ollama nên không cần GPU.</p>
+<pre>git clone https://github.com/tapu25z/cs222.git
+cd cs222/final-project
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-ollama.txt math-verify
+export OLLAMA_API_KEY="&lt;API key của bạn&gt;"</pre>
+<p>Kiểm tra môi trường bằng một bài AIME, chạy ở mức reasoning Low cho nhanh. Lệnh thành công khi in ra <code>[DONE]</code> và không có dòng <code>[ERROR]</code>.</p>
+<pre>python run_ollama_benchmark.py --dataset aime25 --num-samples 1 --workers 1 \
+  --think low --methods CoT SymCode --output-file results/smoke.jsonl</pre>
+
+<h2>4. Tái lập thực nghiệm</h2>
+<p>Các lệnh dưới đây chạy trong thư mục <code>final-project/</code>. Trước hết, khai báo hàm chứa cấu hình chung ở mục 2.1 (dùng được với bash và zsh):</p>
+<pre>bench() {
+  python run_ollama_benchmark.py --think high --max-new-tokens 32768 \
+    --max-retries 2 --timeout 30 --workers 1 "$@"
+}</pre>
+<h3>4.1. Baseline và SymCode trên dữ liệu Toán</h3>
+<pre>for d in aime24 aime25 math500 olympiadbench200; do
+  bench --dataset $d --methods CoT Decomposition SymCode \
+    --output-file results/${d}_high.jsonl --summary-file results/${d}_high.md
+done</pre>
+<h3>4.2. Ablation trên AIME</h3>
+<pre>for d in aime24 aime25; do
+  bench --dataset $d --methods SymCode-NoVerify SymCode-NoSymPy \
+    --output-file results/${d}_ablation.jsonl
+done</pre>
+<h3>4.3. Baseline và SymCode trên SciBench Physics</h3>
+<pre>bench --dataset scibench_physics --methods CoT SymCode \
+  --output-file results/scibench_high.jsonl --summary-file results/scibench_high.md</pre>
+<h3>4.4. PlanOnly và SymPlanner</h3>
+<p><b>SciBench khó.</b> Lọc các bài mà cả ba baseline đều sai từ kết quả mục 4.3, rồi chạy hai phương pháp trên tập đó. Tập lọc phụ thuộc vào kết quả baseline nên số bài có thể khác 47.</p>
+<pre>python filter_scibench_failures.py --baseline results/scibench_high.jsonl
+bench --dataset scibench_physics --methods PlanOnly SymPlanner \
+  --dataset-path results/scibench_all3wrong_dataset.jsonl \
+  --output-file results/scibench_hard.jsonl --summary-file results/scibench_hard.md</pre>
+<p><b>AIME và tập con MATH-500.</b></p>
+<pre>for d in aime24 aime25; do
+  bench --dataset $d --methods PlanOnly SymPlanner \
+    --output-file results/${d}_plan.jsonl --summary-file results/${d}_plan.md
+done
+bench --dataset math500 --methods PlanOnly SymPlanner \
+  --dataset-path data/math500/test_subset60_seed42.jsonl \
+  --output-file results/math60_plan.jsonl --summary-file results/math60_plan.md</pre>
+<h3>4.5. Thời gian chạy tham khảo</h3>
+<p>Tổng thời gian trong log của nhóm với cấu hình ở mục 2.1. Thời gian thực tế tùy tải của máy chủ Ollama.</p>
+<table><tr><th>Thực nghiệm</th><th>Số lượt chạy (bài × phương pháp)</th><th>Thời gian</th></tr>
+<tr><td>AIME 2024 + 2025, ba phương pháp</td><td>180</td><td>khoảng 12 giờ</td></tr>
+<tr><td>AIME 2024 + 2025, ablation</td><td>120</td><td>khoảng 4,5 giờ</td></tr>
+<tr><td>MATH-500, ba phương pháp</td><td>1.500</td><td>khoảng 21 giờ</td></tr>
+<tr><td>OlympiadBench-200, ba phương pháp</td><td>600</td><td>khoảng 26 giờ</td></tr></table>
+
+<h2>5. Kết quả đầu ra</h2>
+<ul><li><b>File <code>.jsonl</code>:</b> mỗi dòng là một cặp (bài, phương pháp), gồm đáp án dự đoán, đáp án chuẩn, đúng/sai, số token, cấu hình và toàn bộ code cùng lỗi của từng lượt.</li>
+<li><b>File <code>.md</code>:</b> số bài đúng của từng phương pháp, cập nhật liên tục trong lúc chạy. Với ablation, xem trực tiếp trên màn hình.</li>
+<li><b>SymCode và SymCode+:</b> nằm trên cùng một dòng. <code>first_is_correct</code> là kết quả SymCode, <code>is_correct</code> là kết quả SymCode+.</li></ul>
+<p>Tạo báo cáo chi tiết (độ chính xác, token, tỉ lệ code chạy được) cho AIME, MATH-500 và SciBench:</p>
+<pre>python summarize_results.py results/aime24_high.jsonl results/aime25_high.jsonl</pre>
+
+<h2 style="break-before:page;margin-top:0">6. Web demo</h2>
+<p>Web demo cho nhiều phương pháp giải cùng một bài, hiển thị trực tiếp reasoning, code, kết quả chạy và các lượt tự sửa. Từ thư mục gốc của repo:</p>
+<pre>./deploy</pre>
+<p>Script tự cài thư viện, hỏi API key nếu chưa có trong <code>.env</code> và mở <code>http://localhost:8222</code>.</p>
+
+<h2>7. Cấu trúc mã nguồn</h2>
+<table><tr><th>Đường dẫn trong <code>final-project/</code></th><th>Nội dung</th></tr>
+<tr><td><code>run_ollama_benchmark.py</code></td><td>Chương trình chính: chạy các phương pháp và chấm điểm</td></tr>
+<tr><td><code>method/paper_prompts.py</code></td><td>Prompt của bài báo, baseline và ablation</td></tr>
+<tr><td><code>method/prompts.py</code></td><td>Prompt trích xuất và lập kế hoạch của SymPlanner, PlanOnly</td></tr>
+<tr><td><code>method/subprocess_exec.py</code></td><td>Chạy code do mô hình sinh ra, có giới hạn thời gian</td></tr>
+<tr><td><code>method/extractor.py</code></td><td>Trích xuất và so khớp đáp án</td></tr>
+<tr><td><code>filter_scibench_failures.py</code></td><td>Lọc tập SciBench khó</td></tr>
+<tr><td><code>summarize_results.py</code></td><td>Tổng hợp kết quả</td></tr>
+<tr><td><code>data/</code>, <code>reports/</code>, <code>web/</code></td><td>Dữ liệu; báo cáo và log của nhóm; web demo</td></tr></table>
+
+<h2>8. Lưu ý khi tái lập</h2>
+<ul><li><b>Tiếp tục khi bị ngắt:</b> chạy lại đúng lệnh cũ, chương trình bỏ qua các bài đã xong. Muốn chạy lại từ đầu, dùng tên file output mới.</li>
+<li><b>Dao động kết quả:</b> mô hình sinh văn bản có yếu tố ngẫu nhiên và thực nghiệm không cố định seed, nên kết quả giữa các lần chạy có thể lệch nhẹ.</li>
+<li><b>Giới hạn API:</b> giữ <code>--workers 1</code> nếu tài khoản Ollama giới hạn số request đồng thời.</li>
+<li><b>An toàn:</b> code do mô hình sinh ra chạy trực tiếp trên máy, không có sandbox bảo mật. Nên chạy trên máy cá nhân hoặc máy ảo.</li>
+<li><b>Khác với bài báo:</b> chỉ dùng <code>gpt-oss:20b</code>, kể cả ablation (bài báo dùng GPT-5-nano); OlympiadBench dùng 200 trong 674 bài; không chạy Tree-of-Thoughts.</li></ul>
+</body></html>

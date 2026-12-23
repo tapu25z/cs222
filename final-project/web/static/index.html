@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SymCode Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffffff'/%3E%3Cpath d='M7 8h18v16H7z' fill='none' stroke='%231d45c9' stroke-width='2.5'/%3E%3Cpath d='M12 16h8' stroke='%23111827' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <h1 class="boxed">SymCode</h1>
+  <p>Cùng một bài toán, xem từng method nghĩ, viết code và chốt đáp án.</p>
+  <span id="key" class="key" role="status"></span>
+</header>
+
+<main>
+  <form id="composer" class="composer">
+    <section class="problem">
+      <div class="picks" id="picks" aria-label="Bài gợi ý"></div>
+      <label class="sr" for="question">Đề bài</label>
+      <textarea id="question" rows="5" spellcheck="false" placeholder="Nhập đề bài (hỗ trợ LaTeX $…$), hoặc chọn một bài có sẵn"></textarea>
+      <div id="preview" class="preview" hidden></div>
+      <div class="row">
+        <button type="button" id="browse" class="ghost">Chọn từ dataset</button>
+        <button type="button" id="random" class="ghost">Bài ngẫu nhiên</button>
+        <label class="inline">Đáp án chuẩn <input id="answer" autocomplete="off" placeholder="không bắt buộc"></label>
+        <span id="source" class="source"></span>
+      </div>
+    </section>
+
+    <section class="controls">
+      <fieldset id="methods"><legend>Method</legend></fieldset>
+      <div class="opts">
+        <label>Model <input id="model" list="models" autocomplete="off" spellcheck="false"><datalist id="models"></datalist></label>
+        <label>Reasoning <select id="think">
+          <option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option>
+          <option value="true">Bật (model khác)</option><option value="false">Tắt</option></select></label>
+        <label>Lượt tự sửa <select id="retries"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
+        <label>Cách chạy <select id="parallel"><option value="1">Song song</option><option value="">Lần lượt</option></select></label>
+      </div>
+      <div class="go">
+        <button id="run" class="run" type="submit">Chạy</button>
+        <p id="notice" role="alert"></p>
+      </div>
+    </section>
+  </form>
+
+  <section id="results" hidden>
+    <div id="board" class="board" aria-label="Bảng kết quả"></div>
+    <div id="lanes" class="lanes"></div>
+  </section>
+</main>
+
+<dialog id="browser">
+  <div class="dlg-head">
+    <select id="dataset" aria-label="Dataset"></select>
+    <input id="search" type="search" placeholder="Tìm theo nội dung, chủ đề, id" aria-label="Tìm bài">
+    <button type="button" class="ghost" id="close">Đóng</button>
+  </div>
+  <div id="list" class="list"></div>
+</dialog>
+
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/vendor/marked.min.js"></script>
+<script src="/vendor/purify.min.js"></script>
+<script src="/vendor/highlight.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

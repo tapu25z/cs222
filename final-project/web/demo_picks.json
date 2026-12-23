@@ -1,0 +1,68 @@
+[
+  {
+    "dataset": "math500",
+    "id": "test/precalculus/989.json",
+    "title": "Tổng lượng giác",
+    "past": {
+      "CoT": false,
+      "Decomposition": true,
+      "SymCode": true,
+      "SymCode+": true
+    }
+  },
+  {
+    "dataset": "olympiadbench200",
+    "id": "2435",
+    "title": "Phương trình sin",
+    "past": {
+      "CoT": false,
+      "Decomposition": true,
+      "SymCode": false,
+      "SymCode+": true
+    }
+  },
+  {
+    "dataset": "aime25",
+    "id": "AIME2025-II-11",
+    "title": "Đa giác 24 cạnh",
+    "past": {
+      "CoT": false,
+      "Decomposition": true,
+      "SymCode": true,
+      "SymCode+": true
+    }
+  },
+  {
+    "dataset": "aime24",
+    "id": "77",
+    "title": "Bộ ba nghiệm nguyên",
+    "past": {
+      "CoT": false,
+      "Decomposition": true,
+      "SymCode": true,
+      "SymCode+": true
+    }
+  },
+  {
+    "dataset": "olympiadbench200",
+    "id": "2801",
+    "title": "Biển số xe ARMLvania",
+    "past": {
+      "CoT": false,
+      "Decomposition": false,
+      "SymCode": false,
+      "SymCode+": true
+    }
+  },
+  {
+    "dataset": "olympiadbench200",
+    "id": "1678",
+    "title": "7ᵏ − 3ⁿ chia hết",
+    "past": {
+      "CoT": false,
+      "Decomposition": false,
+      "SymCode": true,
+      "SymCode+": true
+    }
+  }
+]
