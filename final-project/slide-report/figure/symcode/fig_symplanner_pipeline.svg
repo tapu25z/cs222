@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 760" width="1680" height="760">
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+      .mono { font-family: "SF Mono", Menlo, Monaco, Consolas, monospace; }
+      .badge { font-size: 19px; font-weight: 600; fill: #FFFFFF; }
+      .title { font-size: 19px; font-weight: 500; fill: #1E293B; }
+      .sub { font-size: 16px; font-weight: 400; fill: #334155; }
+      .card-hdr { font-size: 17px; font-weight: 600; fill: #1E293B; }
+      .card-txt { font-size: 15.5px; font-weight: 400; fill: #1E293B; }
+      .edge-lbl { font-size: 16px; font-weight: 500; fill: #334155; }
+      .loop-lbl { font-size: 18px; font-weight: 600; fill: #9333EA; }
+    </style>
+
+    <!-- Arrowheads -->
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0D9488"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#DC2626"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#16A34A"/>
+    </marker>
+    <marker id="arr-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#9333EA"/>
+    </marker>
+  </defs>
+
+  <!-- Crisp white background -->
+  <rect x="0" y="0" width="1680" height="760" fill="#FFFFFF"/>
+
+  <!-- ========================================================= -->
+  <!-- BOX 1: EXTRACT & PLAN (Teal)                              -->
+  <!-- ========================================================= -->
+  <rect x="30" y="75" width="405" height="655" rx="16" fill="#FFFFFF" stroke="#14B8A6" stroke-width="1.8"/>
+  <rect x="30" y="24" width="168" height="42" rx="6" fill="#0D9488"/>
+  <text x="114" y="52" text-anchor="middle" class="font badge">Extract &amp; Plan</text>
+
+  <!-- Node 1.1: Problem Parallelogram -->
+  <polygon points="105,98 380,98 358,176 83,176" fill="#FEF9C3" stroke="#EAB308" stroke-width="1.8"/>
+  <text x="232" y="132" text-anchor="middle" class="font title">Problem</text>
+  <text x="232" y="157" text-anchor="middle" class="font sub">(Natural Language)</text>
+
+  <!-- Arrow 1.1 -> 1.2 -->
+  <line x1="232" y1="176" x2="232" y2="213" stroke="#0D9488" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Node 1.2: LLM Extract State -->
+  <rect x="92" y="218" width="280" height="54" rx="27" fill="#CCFBF1" stroke="#0D9488" stroke-width="1.8"/>
+  <text x="232" y="251" text-anchor="middle" class="font title">1. LLM: Extract State</text>
+
+  <!-- Arrow 1.2 -> 1.3 -->
+  <line x1="232" y1="272" x2="232" y2="305" stroke="#0D9488" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Node 1.3: Extracted State Card -->
+  <rect x="58" y="310" width="348" height="122" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.6"/>
+  <path d="M 58 320 Q 58 310 68 310 L 396 310 Q 406 310 406 320 L 406 344 L 58 344 Z" fill="#CCFBF1" stroke="#0D9488" stroke-width="1.4"/>
+  <text x="72" y="333" class="font card-hdr">Extracted State</text>
+  <text x="72" y="368" class="font card-txt"># Target &amp; output format</text>
+  <text x="72" y="393" class="font card-txt"># Given facts, units &amp; constants</text>
+  <text x="72" y="418" class="font card-txt"># Constraints &amp; domains</text>
+
+  <!-- Arrow 1.3 -> 1.4 -->
+  <line x1="232" y1="432" x2="232" y2="467" stroke="#0D9488" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Node 1.4: LLM Solution Plan -->
+  <rect x="92" y="472" width="280" height="54" rx="27" fill="#CCFBF1" stroke="#0D9488" stroke-width="1.8"/>
+  <text x="232" y="505" text-anchor="middle" class="font title">2. LLM: Solution Plan</text>
+
+  <!-- Arrow 1.4 -> 1.5 -->
+  <line x1="232" y1="526" x2="232" y2="559" stroke="#0D9488" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Node 1.5: Structured Plan Card -->
+  <rect x="58" y="564" width="348" height="122" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.6"/>
+  <path d="M 58 574 Q 58 564 68 564 L 396 564 Q 406 564 406 574 L 406 598 L 58 598 Z" fill="#CCFBF1" stroke="#0D9488" stroke-width="1.4"/>
+  <text x="72" y="587" class="font card-hdr">Structured Plan</text>
+  <text x="72" y="622" class="font card-txt">1. Setup equations &amp; variables</text>
+  <text x="72" y="647" class="font card-txt">2. Symbolic solve steps</text>
+  <text x="72" y="672" class="font card-txt">3. Constraint &amp; unit checks</text>
+
+  <!-- ========================================================= -->
+  <!-- BOX 2: GENERATION (Blue — matching reference)             -->
+  <!-- ========================================================= -->
+  <rect x="515" y="175" width="405" height="555" rx="16" fill="#FFFFFF" stroke="#60A5FA" stroke-width="1.8"/>
+  <rect x="515" y="124" width="136" height="42" rx="6" fill="#2563EB"/>
+  <text x="583" y="152" text-anchor="middle" class="font badge">Generation</text>
+
+  <!-- Connector: Box 1 (Structured Plan) -> Box 2 (LLM Codegen) -->
+  <path d="M 406 625 L 470 625 Q 478 625 478 617 L 478 265 Q 478 257 486 257 L 557 257"
+        fill="none" stroke="#334155" stroke-width="2.2" marker-end="url(#arr-dark)"/>
+  <rect x="438" y="424" width="80" height="46" rx="4" fill="#FFFFFF"/>
+  <text x="478" y="444" text-anchor="middle" class="font edge-lbl">State</text>
+  <text x="478" y="464" text-anchor="middle" class="font edge-lbl">+ Plan</text>
+
+  <!-- Node 2.1: LLM with SymCode Codegen Prompt -->
+  <rect x="562" y="218" width="310" height="78" rx="39" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.8"/>
+  <text x="717" y="252" text-anchor="middle" class="font title">3. LLM with SymCode</text>
+  <text x="717" y="277" text-anchor="middle" class="font title">Codegen Prompt</text>
+
+  <!-- Arrow 2.1 -> 2.2 -->
+  <line x1="717" y1="296" x2="717" y2="357" stroke="#334155" stroke-width="2.2" marker-end="url(#arr-dark)"/>
+  <rect x="647" y="313" width="140" height="26" rx="4" fill="#FFFFFF"/>
+  <text x="717" y="332" text-anchor="middle" class="font edge-lbl">Generate code</text>
+
+  <!-- Node 2.2: Generated Python Script Card (exact reference styling) -->
+  <rect x="545" y="362" width="345" height="328" rx="10" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <path d="M 545 372 Q 545 362 555 362 L 880 362 Q 890 362 890 372 L 890 404 L 545 404 Z" fill="#E0E7FF" stroke="#334155" stroke-width="1.4"/>
+  <text x="560" y="390" class="font card-hdr">Generated Python Script</text>
+
+  <text x="560" y="436" class="font card-txt">import sympy as sp</text>
+  <text x="560" y="469" class="font card-txt"># Follow extracted state &amp; plan</text>
+  <text x="560" y="502" class="font card-txt"># Variable &amp; equation setup</text>
+  <text x="560" y="535" class="font card-txt">solution = sp.solve(...)</text>
+
+  <!-- Pink highlight row for Verification & Assertion -->
+  <rect x="547" y="562" width="341" height="40" fill="#F5D0FE" opacity="0.65"/>
+  <text x="560" y="588" class="font card-txt"># Verification &amp; Assertion</text>
+
+  <text x="560" y="636" class="font card-txt">print(r"\boxed{...}")</text>
+
+  <!-- ========================================================= -->
+  <!-- BOX 3: EXECUTION (Brown/Taupe — matching reference)       -->
+  <!-- ========================================================= -->
+  <rect x="985" y="425" width="248" height="175" rx="16" fill="#FFFFFF" stroke="#8C7A6B" stroke-width="1.8"/>
+  <rect x="985" y="374" width="122" height="42" rx="6" fill="#7C6A56"/>
+  <text x="1046" y="402" text-anchor="middle" class="font badge">Execution</text>
+
+  <!-- Connector: Box 2 (Script) -> Box 3 (Python Interpreter) -->
+  <line x1="890" y1="512" x2="1002" y2="512" stroke="#334155" stroke-width="2.2" marker-end="url(#arr-dark)"/>
+  <rect x="910" y="484" width="76" height="24" rx="4" fill="#FFFFFF"/>
+  <text x="948" y="502" text-anchor="middle" class="font edge-lbl">Execute</text>
+
+  <!-- Node 3.1: Python Interpreter Diamond -->
+  <polygon points="1109,455 1211,512 1109,569 1007,512" fill="#F5EFE6" stroke="#8C7A6B" stroke-width="1.8"/>
+  <text x="1109" y="519" text-anchor="middle" class="font title">Python Interpreter</text>
+
+  <!-- ========================================================= -->
+  <!-- BOX 4: OUTPUT (Orange — matching reference)               -->
+  <!-- ========================================================= -->
+  <rect x="1325" y="295" width="325" height="405" rx="16" fill="#FFFFFF" stroke="#F4A261" stroke-width="1.8"/>
+  <rect x="1325" y="244" width="96" height="42" rx="6" fill="#EA8C38"/>
+  <text x="1373" y="272" text-anchor="middle" class="font badge">Output</text>
+
+  <!-- Branch: Failure (Red) -->
+  <path d="M 1211 512 L 1266 512 Q 1276 512 1276 502 L 1276 404 Q 1276 394 1286 394 L 1350 394"
+        fill="none" stroke="#EF4444" stroke-width="2.2" marker-end="url(#arr-red)"/>
+  <rect x="1244" y="438" width="66" height="24" rx="4" fill="#FFFFFF"/>
+  <text x="1277" y="456" text-anchor="middle" class="font edge-lbl">Failure</text>
+
+  <!-- Branch: Success (Green) -->
+  <path d="M 1211 512 L 1266 512 Q 1276 512 1276 522 L 1276 604 Q 1276 614 1286 614 L 1350 614"
+        fill="none" stroke="#22C55E" stroke-width="2.2" marker-end="url(#arr-green)"/>
+  <rect x="1238" y="552" width="76" height="24" rx="4" fill="#FFFFFF"/>
+  <text x="1276" y="570" text-anchor="middle" class="font edge-lbl">Success</text>
+
+  <!-- Node 4.1: Error Traceback (Pink rounded hexagon-pill) -->
+  <path d="M 1396 330 L 1588 330 C 1618 330 1630 374 1630 394 C 1630 414 1618 458 1588 458 L 1396 458 C 1384 458 1378 446 1355 394 C 1378 342 1384 330 1396 330 Z"
+        fill="#FEE2E2" stroke="#DC2626" stroke-width="1.8"/>
+  <text x="1498" y="374" text-anchor="middle" class="font title">Error Traceback</text>
+  <text x="1498" y="401" text-anchor="middle" class="font sub">(Syntax or Verification</text>
+  <text x="1498" y="426" text-anchor="middle" class="font sub">Failure)</text>
+
+  <!-- Node 4.2: Final Latex Answer (Green rounded hexagon-pill) -->
+  <path d="M 1396 556 L 1588 556 C 1618 556 1630 596 1630 614 C 1630 632 1618 672 1588 672 L 1396 672 C 1384 672 1378 660 1355 614 C 1378 568 1384 556 1396 556 Z"
+        fill="#DCFCE7" stroke="#16A34A" stroke-width="1.8"/>
+  <text x="1498" y="606" text-anchor="middle" class="font title">Final Latex Answer</text>
+  <text x="1498" y="633" text-anchor="middle" class="font sub">(\boxed{result})</text>
+
+  <!-- ========================================================= -->
+  <!-- SELF-DEBUG LOOP (Purple dashed — matching reference)      -->
+  <!-- ========================================================= -->
+  <path d="M 1498 330 L 1498 205 Q 1498 195 1488 195 L 950 195 Q 940 195 940 205 L 940 247 Q 940 257 930 257 L 878 257"
+        fill="none" stroke="#9333EA" stroke-width="2.8" stroke-dasharray="14,9" marker-end="url(#arr-purple)"/>
+  <rect x="1082" y="179" width="268" height="32" rx="6" fill="#FFFFFF"/>
+  <text x="1216" y="201" text-anchor="middle" class="font loop-lbl">Self-debug loop (≤ 2 retries)</text>
+</svg>

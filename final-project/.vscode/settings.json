@@ -1,0 +1,24 @@
+{
+  "latex-workshop.latex.tools": [
+    {
+      "name": "tectonic",
+      "command": "/Users/taybui/.local/bin/tectonic",
+      "args": [
+        "-X",
+        "compile",
+        "%DOC_EXT%",
+        "--synctex",
+        "--keep-logs",
+        "--outdir",
+        "%OUTDIR%"
+      ]
+    }
+  ],
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "tectonic",
+      "tools": ["tectonic"]
+    }
+  ],
+  "latex-workshop.latex.recipe.default": "first"
+}

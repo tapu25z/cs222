@@ -143,7 +143,7 @@ Thỏa miền $x>0$: $2$
 \begin{beamercolorbox}[wd=\linewidth,sep=0.7em]{block body}
 \texttt{sol = 3}\\
 \texttt{assert 2*sol + 1 == 7}\\
-\texttt{assert sol > 0} \quad ✓
+\texttt{assert sol > 0} \quad {\color{PaperGreen}\ding{51}}
 \end{beamercolorbox}
 \end{column}
 \end{columns}
@@ -166,7 +166,7 @@ Thỏa miền $x>0$: $2$
 \begin{beamercolorbox}[wd=\linewidth,sep=0.7em]{block body}
 Lần đầu: \texttt{sp.solv(...)}\\
 Lỗi: \texttt{AttributeError} — không có hàm \texttt{solv}\\[0.4em]
-Sửa: \texttt{sp.solve(...)} \quad ✓
+Sửa: \texttt{sp.solve(...)} \quad {\color{PaperGreen}\ding{51}}
 \end{beamercolorbox}
 \end{column}
 \end{columns}
@@ -221,9 +221,9 @@ Sửa: \texttt{sp.solve(...)} \quad ✓
 \toprule
 \textbf{Dataset} & \textbf{CoT} & \textbf{Decomp.} & \textbf{SymCode (1st)} & \textbf{SymCode+} \\
 \midrule
-AIME 24+25 ($n=60$) & 65.0\% (39/60) & 70.0\% (42/60) & 66.7\% (40/60) & \Win{81.7\% (49/60)} \\
-MATH-500 ($n=500$) & 94.2\% (471/500) & \Win{96.4\% (482/500)} & 84.4\% (422/500) & 95.8\% (479/500) \\
-OlympiadBench-200 ($n=200$) & 71.5\% (143/200) & 73.5\% (147/200) & 61.5\% (123/200) & \Win{77.0\% (154/200)} \\
+AIME 24+25 & 65.0\% & 70.0\% & 66.7\% & \Win{81.7\%} \\
+MATH-500 & 94.2\% & \Win{96.4\%} & 84.4\% & 95.8\% \\
+OlympiadBench-200 & 71.5\% & 73.5\% & 61.5\% & \Win{77.0\%} \\
 \bottomrule
 \end{tabular}
 \vspace{0.45em}

@@ -5,7 +5,7 @@
 \section{4. Mở rộng thực nghiệm}
 
 % Slide 4.1: SciBench Physics introduction
-\begin{frame}{Dataset mới: SciBench Physics ($n=227$)}
+\begin{frame}{Dataset mới: SciBench Physics}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.48\textwidth}
 \Sub{Cấu trúc dữ liệu}
@@ -30,34 +30,37 @@
 \note{Giới thiệu SciBench Physics là phép thử out-of-domain thực tế hơn: nhiều đại lượng, hằng số và điều kiện vật lý hơn so với AIME/MATH-500.}
 \end{frame}
 
-% Slide 4.2: Old methods on SciBench Physics
-\begin{frame}{Phương pháp cũ trên SciBench Physics ($n=227$)}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.55\textwidth}
+% Slide 4.2: Old methods on SciBench Physics (Results table)
+\begin{frame}{Phương pháp cũ trên SciBench Physics}
 \Sub{Độ chính xác · Reasoning HIGH}
-\vspace{0.25em}
-\small
+\vspace{0.35em}
+\centering
 \begin{tabular}{lcc}
 \toprule
 \textbf{Phương pháp} & \textbf{Accuracy} & \textbf{So với CoT} \\
 \midrule
-CoT & 66.1\% (150/227) & -- \\
-SymCode (lần đầu) & 63.9\% (145/227) & $-$2.2 pp \\
-\textbf{SymCode+} (2 lượt repair) & \Win{77.1\% (175/227)} & \Win{+11.0 pp} \\
+CoT & 66.1\% & -- \\
+SymCode (lần đầu) & 63.9\% & $-$2.2 pp \\
+\textbf{SymCode+} (2 lượt repair) & \Win{77.1\%} & \Win{+11.0 pp} \\
 \bottomrule
 \end{tabular}
-\end{column}
-\begin{column}{0.41\textwidth}
-\Sub{Nút thắt còn lại}
-\begin{itemize}\tightlist
-  \item SymCode 1 lượt thấp hơn CoT nhẹ do lỗi code/công thức.
-  \item Repair loop giúp tăng vọt \textbf{+13.2 pp} (145 $\rightarrow$ 175).
-  \item Vẫn còn \textbf{47/227 câu (20.7\%)} cả CoT, SymCode và SymCode+ đều \textbf{sai}.
-\end{itemize}
-\end{column}
-\end{columns}
-\Takeaway{SymCode+ vẫn thắng rõ trên Vật lý (+11.0 pp vs CoT), nhưng 47 câu khó nhất cần cách tiếp cận mới.}
+\vspace{0.5em}
+\Takeaway{SymCode+ vẫn thắng rõ trên Vật lý (+11.0 pp so với CoT) nhờ vòng lặp tự sửa lỗi.}
 \Source{Kết quả nhóm · \texttt{scibench\_physics\_gpt-oss-20b\_high\_32768\_cot\_symcode.jsonl}.}
+\note{Trình bày kết quả baseline trên toàn bộ 227 bài SciBench Physics.}
+\end{frame}
+
+% Slide 4.3: Bottleneck & 47 hard problems
+\begin{frame}{Nút thắt còn lại trên SciBench Physics}
+\Sub{Phân tích lỗi từ các phương pháp cũ}
+\begin{itemize}\tightlist
+  \item \textbf{SymCode 1 lượt} thấp hơn CoT nhẹ ($-$2.2 pp) do lỗi code và thiết lập công thức ban đầu.
+  \item \textbf{Repair loop} giúp tăng vọt \textbf{+13.2 pp} (từ 63.9\% lên 77.1\%).
+  \item Tuy nhiên, vẫn còn \textbf{47/227 câu (20.7\%)} mà cả CoT, SymCode và SymCode+ đều \textbf{sai}.
+\end{itemize}
+\vspace{0.4em}
+\Takeaway{47 câu khó nhất (cả 3 baseline đều sai) được lọc ra làm phép thử khắt khe nhất cho phương pháp mới.}
+\Source{Tập lọc \texttt{all3wrong} (47 bài) từ SciBench Physics.}
 \note{Nhấn mạnh tập 47 câu all3wrong được lọc ra làm phép thử khắt khe nhất cho phương pháp mới.}
 \end{frame}
 
@@ -67,14 +70,14 @@ SymCode (lần đầu) & 63.9\% (145/227) & $-$2.2 pp \\
 \SectionSlide{5. Phương pháp cải tiến}{Đề xuất SymPlanner \& ablation PlanOnly}{Kiến trúc $\cdot$ SciBench khó $\cdot$ AIME \& MATH-500}
 \section{5. Phương pháp cải tiến}
 
-% Slide 5.1: Proposed Method SymPlanner & PlanOnly
-\begin{frame}{Đề xuất: SymPlanner và ablation PlanOnly}
-\vspace{0.3em}
+% Slide 5.1: Proposed Method SymPlanner & PlanOnly (Diagram)
+\begin{frame}{Đề xuất: Kiến trúc SymPlanner và ablation PlanOnly}
+\vspace{0.6em}
 \begin{center}
 \begin{tikzpicture}[
-  scale=0.94, transform shape,
+  scale=0.95, transform shape,
   node distance=0.45cm and 0.45cm,
-  box/.style={rectangle, rounded corners=4pt, minimum height=0.82cm, inner xsep=0.35cm,
+  box/.style={rectangle, rounded corners=4pt, minimum height=0.85cm, inner xsep=0.35cm,
               font=\MediumFont\fontsize{9}{11}\selectfont, align=center},
   base/.style={box, fill=Panel, draw=Rule, text=Ink},
   new/.style={box, fill=AccentSoft, draw=Accent, line width=0.9pt, text=Navy},
@@ -83,18 +86,18 @@ SymCode (lần đầu) & 63.9\% (145/227) & $-$2.2 pp \\
   lbl/.style={font=\HeavyFont\fontsize{9.5}{11}\selectfont, anchor=east, text=Navy}
 ]
   % Row 1: SymCode+
-  \node[lbl] at (-0.2, 2.1) {SymCode+};
-  \node[base] (s1) at (1.5, 2.1) {Đề bài};
-  \node[base, minimum width=3.8cm] (s2) at (6.0, 2.1) {Sinh code SymPy + Repair ($\le 2$)};
-  \node[base] (s3) at (10.3, 2.1) {Đáp án};
+  \node[lbl] at (-0.2, 2.3) {SymCode+};
+  \node[base] (s1) at (1.5, 2.3) {Đề bài};
+  \node[base, minimum width=3.8cm] (s2) at (6.0, 2.3) {Sinh code SymPy + Repair ($\le 2$)};
+  \node[base] (s3) at (10.3, 2.3) {Đáp án};
   \draw[arr] (s1) -- (s2); \draw[arr] (s2) -- (s3);
 
   % Row 2: PlanOnly
-  \node[lbl] at (-0.2, 1.05) {PlanOnly};
-  \node[base] (p1) at (1.5, 1.05) {Đề bài};
-  \node[new, minimum width=1.9cm] (p2) at (4.1, 1.05) {Plan};
-  \node[base, minimum width=3.3cm] (p3) at (7.4, 1.05) {Code + Repair ($\le 2$)};
-  \node[base] (p4) at (10.3, 1.05) {Đáp án};
+  \node[lbl] at (-0.2, 1.15) {PlanOnly};
+  \node[base] (p1) at (1.5, 1.15) {Đề bài};
+  \node[new, minimum width=1.9cm] (p2) at (4.1, 1.15) {Plan};
+  \node[base, minimum width=3.3cm] (p3) at (7.4, 1.15) {Code + Repair ($\le 2$)};
+  \node[base] (p4) at (10.3, 1.15) {Đáp án};
   \draw[arr] (p1) -- (p2); \draw[arr] (p2) -- (p3); \draw[arr] (p3) -- (p4);
 
   % Row 3: SymPlanner
@@ -107,95 +110,128 @@ SymCode (lần đầu) & 63.9\% (145/227) & $-$2.2 pp \\
   \draw[arr] (m1) -- (m2); \draw[arr] (m2) -- (m3); \draw[arr] (m3) -- (m4); \draw[arr] (m4) -- (m5);
 \end{tikzpicture}
 \end{center}
-\vspace{0.3em}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.48\textwidth}
-\Sub{Extract (chuẩn hóa dữ kiện)}
-\begin{itemize}\tightlist
-  \item Tách rõ biến số, giá trị, đơn vị, hằng số, điều kiện và ẩn cần tìm trước khi lập kế hoạch.
-\end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-\Sub{Plan \& Code + Repair}
-\begin{itemize}\tightlist
-  \item Lập kế hoạch công thức và thứ tự tính toán rồi mới sinh code; dùng chung vòng lặp repair $\le 2$ lượt.
-\end{itemize}
-\end{column}
-\end{columns}
+\vspace{0.6em}
 \Takeaway{PlanOnly đóng vai trò ablation: chênh lệch \textbf{SymPlanner $-$ PlanOnly} tách riêng đúng tác dụng của bước \textbf{Extract}.}
 \Source{Cài đặt tại \texttt{run\_ollama\_benchmark.py} và \texttt{method/paper\_prompts.py}.}
 \end{frame}
 
-% Slide 5.2: New method on SciBench hard subset
+% Slide 5.2: Details of SymPlanner stages
+\begin{frame}{Chi tiết các bước trong SymPlanner}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\Sub{1. Extract (chuẩn hóa dữ kiện)}
+\begin{itemize}\tightlist
+  \item Tách rõ biến số, giá trị, đơn vị và hằng số vật lý ngay từ đầu.
+  \item Liệt kê tường minh giả thiết, điều kiện biên và ẩn cần tìm trước khi lập kế hoạch.
+  \item Giảm nguy cơ bỏ sót dữ kiện hoặc nhầm đơn vị ở đề bài dài.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\Sub{2. Plan \& Code + Repair}
+\begin{itemize}\tightlist
+  \item \textbf{Plan:} xác định hệ công thức và thứ tự tính toán trước khi sinh code.
+  \item \textbf{Code:} chuyển kế hoạch thành script SymPy có kiểm tra \texttt{assert}.
+  \item \textbf{Repair:} dùng chung vòng lặp tự sửa lỗi tối đa $\le 2$ lượt như SymCode+.
+\end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.3em}
+\Takeaway{Khóa chặt dữ kiện và kế hoạch trước khi viết code giúp hạn chế lỗi mô hình hóa sai ngay từ lượt đầu.}
+\Source{Thiết kế prompt trong \texttt{method/paper\_prompts.py}.}
+\end{frame}
+
+% Slide 5.3: New method on SciBench hard subset (Table)
 \begin{frame}{Kết quả trên dataset mới: 47 câu SciBench khó nhất}
+\vspace{0.3em}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{5pt}
+\setlength{\tabcolsep}{6pt}
 \begin{tabular}{lccccc}
 \toprule
 \textbf{Phương pháp} & \textbf{Accuracy} & \textbf{1st attempt} & \textbf{Debug} & \textbf{Truncated @32k} & \textbf{Exec OK} \\
 \midrule
-CoT & 0.0\% (0/47) & -- & -- & 36.2\% & -- \\
-SymCode (1st) & 0.0\% (0/47) & -- & -- & 27.7\% & 57.4\% \\
-SymCode+ & 0.0\% (0/47) & -- & 42.6\% & 27.7\% & 85.1\% \\
+CoT & 0.0\% & -- & -- & 36.2\% & -- \\
+SymCode (1st) & 0.0\% & -- & -- & 27.7\% & 57.4\% \\
+SymCode+ & 0.0\% & -- & 42.6\% & 27.7\% & 85.1\% \\
 \midrule
-PlanOnly & 10.6\% (5/47) & 1/47 & 40.4\% & 36.2\% & 89.4\% \\
-\textbf{SymPlanner} & \Win{17.0\% (8/47)} & \Win{6/47} & \Win{23.4\%} & \Win{19.1\%} & \Win{93.6\%} \\
+PlanOnly & 10.6\% & 1/47 & 40.4\% & 36.2\% & 89.4\% \\
+\textbf{SymPlanner} & \Win{17.0\%} & \Win{6/47} & \Win{23.4\%} & \Win{19.1\%} & \Win{93.6\%} \\
 \bottomrule
 \end{tabular}
-\vspace{0.35em}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.48\textwidth}
-\begin{itemize}\tightlist
-  \item Trung bình token: \texttt{SymPlanner} \textbf{33.9k} ít hơn \texttt{PlanOnly} (37.4k) và ngang \texttt{SymCode+} (34.1k).
-\end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-\begin{itemize}\tightlist
-  \item Nếu ghép cứu 47 câu sai lên full 227 câu:\\
-  \texttt{SymPlanner} $\rightarrow$ \Win{80.6\% (183/227)}, \texttt{PlanOnly} $\rightarrow$ 79.3\% (180/227).
-\end{itemize}
-\end{column}
-\end{columns}
-\Takeaway{Trên 47 câu cả 3 baseline đều bó tay, SymPlanner cứu được 8 câu, giảm gần một nửa truncate (19.1\% vs 36.2\%).}
+\vspace{0.5em}
+\Takeaway{Trên 47 câu cả 3 baseline đều sai, SymPlanner cứu được 8 câu, giảm gần một nửa truncate (19.1\% vs 36.2\%).}
 \Source{\texttt{Truncated}: chạm ngưỡng 32k output tokens (gồm cả thinking). Nguồn: \texttt{scibench\_all3wrong\_summary.md}.}
 \note{Nhấn mạnh overlap: 4 câu cả hai cùng đúng, 4 câu chỉ SymPlanner đúng, 1 câu chỉ PlanOnly đúng (union 9/47).}
 \end{frame}
 
-% Slide 5.3: New method on old math datasets
+% Slide 5.4: Detailed breakdown on SciBench hard subset
+\begin{frame}{Chi phí \& tác động khi ghép lên toàn bộ SciBench}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\Sub{Chi phí token \& độ ổn định}
+\begin{itemize}\tightlist
+  \item Trung bình token: \texttt{SymPlanner} \textbf{33.9k}, thấp hơn \texttt{PlanOnly} (37.4k) và ngang \texttt{SymCode+} (34.1k).
+  \item Tỉ lệ gọi debug giảm mạnh từ \textbf{40.4\%} xuống \textbf{23.4\%}.
+  \item Tỉ lệ chạy code thành công (Exec OK) đạt \textbf{93.6\%}.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\Sub{Ghép lên full 227 câu SciBench}
+\begin{itemize}\tightlist
+  \item Baseline \texttt{SymCode+}: \textbf{77.1\%}.
+  \item Ghép \texttt{PlanOnly} cứu tập khó $\rightarrow$ \textbf{79.3\%}.
+  \item Ghép \texttt{SymPlanner} cứu tập khó $\rightarrow$ \Win{80.6\%}.
+\end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.3em}
+\Takeaway{SymPlanner vừa tăng độ chính xác vừa tiết kiệm token hơn PlanOnly trên bài Vật lý khó.}
+\Source{Tổng hợp từ \texttt{scibench\_all3wrong\_summary.md}.}
+\end{frame}
+
+% Slide 5.5: New method on old math datasets (Table)
 \begin{frame}{Kiểm chứng chéo trên dataset cũ (Toán)}
+\vspace{0.4em}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{5pt}
+\setlength{\tabcolsep}{7pt}
 \begin{tabular}{lccccc}
 \toprule
 \textbf{Dataset} & \textbf{CoT} & \textbf{Decomp.} & \textbf{SymCode+} & \textbf{PlanOnly} & \textbf{SymPlanner} \\
 \midrule
-AIME 24+25 ($n=60$) & 65.0\% & 70.0\% & \Win{81.7\% (49/60)} & 80.0\% (48/60) & \Win{81.7\% (49/60)} \\
-MATH-500 ($n=38/60$)$^*$ & 96.7\%$^*$ & \Win{98.3\%}$^*$ & 96.7\%$^*$ & 92.1\% (35/38) & 94.7\% (36/38) \\
+AIME 24+25 & 65.0\% & 70.0\% & \Win{81.7\%} & 80.0\% & \Win{81.7\%} \\
+MATH-500$^*$ & 96.7\%$^*$ & \Win{98.3\%}$^*$ & 96.7\%$^*$ & 92.1\% & 94.7\% \\
 \bottomrule
 \end{tabular}
-\vspace{0.35em}
+\vspace{0.6em}
+\Takeaway{Trên Toán, SymPlanner chỉ nhỉnh hơn PlanOnly +1.7 đến +2.6 pp (1 câu) và không vượt SymCode+.}
+\Source{$^*$Baseline MATH-500 tính trên đủ 60 câu subset (\texttt{seed=42}). AIME \& MATH-500 giữ bản chạy đầu (\texttt{first}).}
+\note{Chỉ rõ: trên AIME, SymPlanner = SymCode+ (49/60) nhưng tốn thêm gần 10k token/câu; MATH-500 mới hoàn thành 38/60 câu.}
+\end{frame}
+
+% Slide 5.6: Cost & progress on old math datasets
+\begin{frame}{Chi phí token \& tiến độ kiểm chứng trên Toán}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.48\textwidth}
 \Sub{AIME 24+25 · chi phí \& độ ổn định}
 \begin{itemize}\tightlist
   \item Avg token: \texttt{SymCode+} \textbf{32.9k}, \texttt{PlanOnly} 35.2k, \texttt{SymPlanner} \textbf{42.6k}.
   \item Truncated: \texttt{PlanOnly} 9/60, \texttt{SymCode+} 14/60, \texttt{SymPlanner} 15/60.
+  \item Tốn thêm gần \textbf{10k token/câu} nhưng độ chính xác chỉ ngang SymCode+.
 \end{itemize}
 \end{column}
 \begin{column}{0.48\textwidth}
 \Sub{MATH-500 · tiến độ hiện tại}
 \begin{itemize}\tightlist
   \item Đã chạy \textbf{38/60 câu} phân tầng (\texttt{seed=42}).
-  \item \texttt{SymPlanner}: exec OK 38/38, truncated 0/38, avg \textbf{8.8k} token.
+  \item \texttt{SymPlanner}: Exec OK 38/38, truncated 0/38, avg \textbf{8.8k} token.
   \item \texttt{OlympiadBench-60}: chưa chạy.
 \end{itemize}
 \end{column}
 \end{columns}
-\Takeaway{Trên Toán, SymPlanner chỉ nhỉnh hơn PlanOnly +1.7 đến +2.6 pp (1 câu) và không vượt SymCode+.}
-\Source{$^*$Baseline MATH-500 tính trên đủ 60 câu subset (\texttt{seed=42}). AIME \& MATH-500 giữ bản chạy đầu (\texttt{first}).}
-\note{Chỉ rõ: trên AIME, SymPlanner = SymCode+ (49/60) nhưng tốn thêm gần 10k token/câu; MATH-500 mới hoàn thành 38/60 câu.}
+\vspace{0.3em}
+\Takeaway{Với bài Toán ngắn và ký hiệu rõ ràng, bước Extract làm tăng chi phí token mà không tạo thêm lợi thế.}
+\Source{Logs thực nghiệm nhóm trên AIME 24+25 và MATH-500 subset.}
 \end{frame}
 
 % ======================================================================
@@ -204,89 +240,105 @@ MATH-500 ($n=38/60$)$^*$ & 96.7\%$^*$ & \Win{98.3\%}$^*$ & 96.7\%$^*$ & 92.1\% (
 \SectionSlide{6. Phân tích kết quả}{Lý do chọn dataset, độ ổn định, vai trò Extract \& hạn chế}{Tổng hợp insight $\cdot$ ablation $\cdot$ limitations}
 \section{6. Phân tích kết quả}
 
-% Slide 6.1: Why SciBench & stability of SymCode+
-\begin{frame}{Tại sao chọn SciBench \& tính ổn định của SymCode+}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.47\textwidth}
-\Sub{1. Tại sao chọn SciBench Physics?}
+% Slide 6.1: Why SciBench Physics
+\begin{frame}{Tại sao chọn SciBench Physics?}
+\Sub{Động lực mở rộng sang miền Vật lý}
 \begin{itemize}\tightlist
   \item Bộ gốc (MATH-500, OlympiadBench, AIME) đều là \textbf{Toán thuần}: đề ngắn, ký hiệu tường minh.
   \item \textbf{Vật lý} là phép thử \textbf{out-of-domain}: đề dài, nhiều đại lượng, hằng số và đơn vị cần mô hình hóa.
-  \item Kiểm chứng xem SymCode+ có thực sự tổng quát sang khoa học ứng dụng.
+  \item Giúp kiểm chứng xem SymCode+ có thực sự tổng quát sang khoa học ứng dụng hay chỉ hiệu quả trên Toán thuần.
 \end{itemize}
-\end{column}
-\begin{column}{0.49\textwidth}
-\Sub{2. Kết quả ổn định $\rightarrow$ SymCode+ hiệu quả}
-\vspace{0.2em}
-\small
+\vspace{0.5em}
+\Takeaway{SciBench Physics đặt ra bài toán mô hình hóa dữ kiện thực tế hơn hẳn các benchmark Toán thuần.}
+\Source{So sánh đặc trưng đề bài giữa nhóm benchmark gốc và SciBench Physics.}
+\end{frame}
+
+% Slide 6.2: Stability of SymCode+ across all 4 benchmarks
+\begin{frame}{Tính ổn định của SymCode+ trên cả 4 benchmark}
+\Sub{Tổng hợp độ chính xác (Reasoning HIGH)}
+\vspace{0.3em}
+\centering
 \begin{tabular}{lccc}
 \toprule
 \textbf{Dataset} & \textbf{CoT} & \textbf{SymCode+} & \textbf{$\Delta$ (pp)} \\
 \midrule
-AIME 24+25 (60) & 65.0\% & \Win{81.7\%} & \Win{+16.7} \\
-OB-200 (200) & 71.5\% & \Win{77.0\%} & \Win{+5.5} \\
-SciBench (227) & 66.1\% & \Win{77.1\%} & \Win{+11.0} \\
-MATH-500 (500) & 94.2\% & \Win{95.8\%} & +1.6 \\
+AIME 24+25 & 65.0\% & \Win{81.7\%} & \Win{+16.7} \\
+OlympiadBench-200 & 71.5\% & \Win{77.0\%} & \Win{+5.5} \\
+SciBench Physics & 66.1\% & \Win{77.1\%} & \Win{+11.0} \\
+MATH-500 & 94.2\% & \Win{95.8\%} & +1.6 \\
 \bottomrule
 \end{tabular}
-\end{column}
-\end{columns}
+\vspace{0.45em}
 \Takeaway{SymCode+ vượt CoT ổn định trên cả 4 benchmark (Toán khó lẫn Vật lý) nhờ execution feedback + repair loop.}
 \Source{Tất cả kết quả cùng model \texttt{gpt-oss:20b}, reasoning HIGH, 32k tokens.}
 \end{frame}
 
-% Slide 6.2: Self-debug & ablation
+% Slide 6.3: Self-debug & ablation
 \begin{frame}{Ablation AIME: self-debug là nhân tố quyết định}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.48\textwidth}
+\begin{column}{0.49\textwidth}
 \Sub{Accuracy HIGH · AIME 24+25}
-\centering
+\vspace{0.2em}
 \small
 \begin{tabular}{lc}
 \toprule
 \textbf{Biến thể} & \textbf{Acc.} \\
 \midrule
-SymCode+ (tối đa 2 lượt sửa) & \Win{81.7\%} \\
+SymCode+ ($\le 2$ lượt sửa) & \Win{81.7\%} \\
 Một lượt (SymCode) & 66.7\% \\
 Không verification & 71.7\% \\
 Không SymPy & 65.0\% \\
 \bottomrule
 \end{tabular}
 \end{column}
-\begin{column}{0.48\textwidth}
+\begin{column}{0.47\textwidth}
 \Sub{So sánh theo từng bài (McNemar)}
 \begin{itemize}\tightlist
-  \item SymCode+ giải thêm \textbf{9 bài} so với SymCode 1 lượt.
-  \item SymCode 1 lượt không giải thêm bài nào.
+  \item So với SymCode 1 lượt: SymCode+ giải thêm \textbf{9 bài}, không mất bài nào.
   \item McNemar exact: \textbf{$p=0.004$} (có ý nghĩa thống kê).
   \item Bỏ verification ($p=0.58$) hay bỏ SymPy ($p=1.00$) đều không giảm rõ.
 \end{itemize}
 \end{column}
 \end{columns}
 \Takeaway{Trên \texttt{gpt-oss:20b}, vòng lặp self-debug/repair là thành phần duy nhất tạo khác biệt có ý nghĩa thống kê.}
-\Source{Ablation nhóm; AIME 24+25, $n=60$, reasoning HIGH.}
+\Source{Ablation nhóm; AIME 24+25, reasoning HIGH.}
 \note{Các ablation không phải cùng model với paper: nhóm chạy gpt-oss:20b, còn Table 4 paper dùng GPT-5-nano.}
 \end{frame}
 
-% Slide 6.3: Why propose SymPlanner & meaning of results
-\begin{frame}{Tại sao đề xuất SymPlanner \& ý nghĩa kết quả}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.47\textwidth}
-\Sub{3. Lý do đề xuất SymPlanner}
+% Slide 6.4: Why propose SymPlanner
+\begin{frame}{Tại sao đề xuất SymPlanner?}
+\Sub{Giới hạn của repair loop trên bài khó}
 \begin{itemize}\tightlist
-  \item Ở 47 câu SciBench mà SymCode+ đều sai, repair chỉ sửa được lỗi runtime/cú pháp.
-  \item Lỗi gốc nằm ở \textbf{mô hình hóa sai đề bài} (biến, công thức, đơn vị) $\rightarrow$ \textbf{27.7\% truncated}.
-  \item Thêm \textbf{Extract $\rightarrow$ Plan} để khóa dữ kiện trước khi viết code.
+  \item Ở 47 câu SciBench mà SymCode+ đều sai, repair loop chủ yếu chỉ sửa được lỗi runtime hoặc cú pháp.
+  \item Lỗi gốc nằm ở \textbf{mô hình hóa sai đề bài} (nhầm biến, thiếu công thức, sai đơn vị) $\rightarrow$ dẫn đến \textbf{27.7\% truncated}.
+  \item Thêm giai đoạn \textbf{Extract $\rightarrow$ Plan} nhằm khóa chặt dữ kiện và hướng giải trước khi sinh code.
+\end{itemize}
+\vspace{0.45em}
+\Takeaway{Khi lỗi nằm ở bước hiểu đề và lập mô hình vật lý, cần can thiệp trước lúc viết code thay vì chỉ dựa vào sửa lỗi runtime.}
+\Source{Phân tích lỗi trên tập 47 câu khó của SciBench Physics.}
+\end{frame}
+
+% Slide 6.5: Meaning of results
+\begin{frame}{Ý nghĩa kết quả: khi nào Extract phát huy tác dụng?}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\Sub{Vật lý (đề dài, nhiều dữ kiện)}
+\begin{itemize}\tightlist
+  \item \texttt{Extract} phát huy rõ rệt: \Win{+6.4 pp} so với PlanOnly.
+  \item Lần 1 đúng tăng từ \textbf{1/47 lên 6/47}.
+  \item Truncate giảm gần một nửa: \textbf{36.2\% $\rightarrow$ 19.1\%}.
 \end{itemize}
 \end{column}
-\begin{column}{0.49\textwidth}
-\Sub{4. Kết quả nói lên điều gì?}
+\begin{column}{0.48\textwidth}
+\Sub{Toán thuần (ngắn, rõ ký hiệu)}
 \begin{itemize}\tightlist
-  \item \textbf{Vật lý (nhiều dữ kiện):} \texttt{Extract} phát huy mạnh --- \Win{+6.4 pp} vs PlanOnly, lần 1 đúng \textbf{6/47 vs 1/47}, truncate giảm \textbf{36.2\% $\rightarrow$ 19.1\%}.
-  \item \textbf{Toán (ngắn, rõ ký hiệu):} \texttt{Extract} gần như dư chi phí --- ngang SymCode+ (81.7\%) nhưng tốn thêm \textbf{$\sim$30\% token} trên AIME.
+  \item \texttt{Extract} gần như dư chi phí.
+  \item Độ chính xác ngang SymCode+ (81.7\%) trên AIME.
+  \item Tốn thêm \textbf{$\sim$30\% token} trên AIME.
 \end{itemize}
 \end{column}
 \end{columns}
+\vspace{0.3em}
 \Takeaway{Không có phương pháp tối ưu mọi miền: nên dùng \textbf{SymPlanner} cho bài dài/nhiều dữ kiện (Vật lý) và \textbf{SymCode+} cho Toán thuần.}
 \Source{Đối chiếu trực tiếp \texttt{SymPlanner} (Extract+Plan) vs \texttt{PlanOnly} (chỉ Plan) trên cùng repair loop.}
 \end{frame}
@@ -298,7 +350,7 @@ Không SymPy & 65.0\% \\
 \Sub{Hạn chế hiện tại}
 \begin{itemize}\tightlist
   \item \textbf{1 model duy nhất:} toàn bộ thực nghiệm chỉ chạy trên \texttt{gpt-oss:20b}.
-  \item \textbf{Cỡ mẫu phần Plan còn nhỏ:} SciBench khó ($n=47$), AIME ($n=60$), MATH-500 ($n=38/60$).
+  \item \textbf{Cỡ mẫu phần Plan còn nhỏ:} SciBench khó (47 câu), AIME (60 câu), MATH-500 (38/60 câu).
   \item \textbf{Chưa chạy OlympiadBench-60.}
   \item \textbf{Truncated @32k:} vẫn chiếm 15--36\% ở các câu khó nhất.
 \end{itemize}

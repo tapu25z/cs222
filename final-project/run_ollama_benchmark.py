@@ -457,7 +457,7 @@ def main():
     p.add_argument("--model", default="gpt-oss:20b")
     p.add_argument("--host", default="https://ollama.com")
     p.add_argument("--api-key-file", default=os.path.join(HERE, "..", "..", "apikey.txt"))
-    p.add_argument("--think", default="high", help="gpt-oss reasoning level: low|medium|high, or 'none'")
+    p.add_argument("--think", default="high", help="Reasoning mode: low|medium|high|true|false|none")
     p.add_argument("--temperature", type=float, default=None, help="Default: the model's Ollama default")
     p.add_argument("--max-new-tokens", type=int, default=32768)
     p.add_argument("--max-retries", type=int, default=2, help="SymCode+ debug iterations")
@@ -472,8 +472,17 @@ def main():
     api_key = read_api_key(args.api_key_file)
     if args.host.startswith("https://ollama.com") and not api_key:
         sys.exit("No API key: set OLLAMA_API_KEY or pass --api-key-file.")
+    think_arg = args.think.lower()
+    if think_arg == "none":
+        think_val = None
+    elif think_arg == "true":
+        think_val = True
+    elif think_arg == "false":
+        think_val = False
+    else:
+        think_val = args.think
     llm = OllamaRunner(model_id=args.model, host=args.host, api_key=api_key,
-                       think=None if args.think == "none" else args.think,
+                       think=think_val,
                        temperature=args.temperature, max_new_tokens=args.max_new_tokens)
 
     out_path = args.output_file or os.path.join(HERE, "results", f"{args.dataset}_{args.model.replace(':', '-')}.jsonl")
