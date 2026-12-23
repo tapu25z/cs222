@@ -1,0 +1,61 @@
+%  parts/03_reproduce.tex - Phần 3
+
+% ======================================================================
+% PHẦN 3: REPRODUCE EXPERIMENTS
+% ======================================================================
+\SectionSlide{3. Reproduce Experiments}{Thiết lập tái lập thực nghiệm theo bài báo gốc}{}
+\section{3. Reproduce Experiments}
+
+% Slide 3.1: Reproduction Setup
+\begin{frame}{Thiết lập reproduce}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.32\textwidth}
+\Sub{Model \& decoding}
+\begin{itemize}\tightlist
+  \item \texttt{gpt-oss:20b} qua Ollama API
+  \item Reasoning: \textbf{HIGH} (32,768 tokens)
+  \item Tối đa 2 lượt self-debug
+\end{itemize}
+\end{column}
+\begin{column}{0.32\textwidth}
+\Sub{Bộ dữ liệu}
+\begin{itemize}\tightlist
+  \item MATH-500: 500 bài
+  \item OlympiadBench-200: mẫu phân tầng 200 bài
+  \item AIME 2024+2025: 60 bài
+\end{itemize}
+\end{column}
+\begin{column}{0.32\textwidth}
+\Sub{So sánh}
+\begin{itemize}\tightlist
+  \item CoT, Decomposition
+  \item SymCode: lần chạy đầu
+  \item SymCode+: sau debug
+\end{itemize}
+\end{column}
+\end{columns}
+\Takeaway{Cùng model, pipeline và grader cho toàn bộ thực nghiệm (reasoning HIGH, giới hạn 32k output tokens gồm cả thinking).}
+\Source{Reproduction logs; OlympiadBench-200 lấy mẫu theo subject, seed 42.}
+\note{Báo cáo chạy thực tế của nhóm với gpt-oss:20b ở chế độ reasoning HIGH. Paper dùng full OlympiadBench; kết quả của nhóm dùng tập con 200 bài.}
+\end{frame}
+
+% Slide 3.2: Our reproduced results
+\begin{frame}{Kết quả reproduce: SymCode+ cải thiện rõ trên bài khó}
+\centering
+\small\renewcommand{\arraystretch}{1.5}
+\FitTable{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Dataset} & \textbf{CoT} & \textbf{Decomp.} & \textbf{SymCode (1st)} & \textbf{SymCode+} \\
+\midrule
+AIME 24+25 ($n=60$) & 65.0\% (39/60) & 70.0\% (42/60) & 66.7\% (40/60) & \Win{81.7\% (49/60)} \\
+MATH-500 ($n=500$) & 94.2\% (471/500) & \Win{96.4\% (482/500)} & 84.4\% (422/500) & 95.8\% (479/500) \\
+OlympiadBench-200 ($n=200$) & 71.5\% (143/200) & 73.5\% (147/200) & 61.5\% (123/200) & \Win{77.0\% (154/200)} \\
+\bottomrule
+\end{tabular}}
+\vspace{0.45em}
+\Takeaway{SymCode+ vượt baseline văn bản tốt nhất \textbf{+11.7 pp} trên AIME ($p=0.016$), \textbf{+3.5 pp} trên OB-200; ngang ngửa trên MATH-500 ($-0.6$ pp, $p=0.63$).}
+\Source{Kết quả nhóm (\texttt{gpt-oss:20b}, reasoning HIGH, 32k tokens); paper dùng OlympiadBench đầy đủ (674 bài).}
+\note{Nhấn mạnh xu hướng chính: SymCode chạy 1 lượt chưa vượt prose, nhưng sau tối đa 2 lượt self-debug (SymCode+) thì bứt hẳn lên trên các bài toán khó (AIME và OlympiadBench).}
+\end{frame}
+

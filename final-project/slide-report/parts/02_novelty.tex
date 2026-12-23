@@ -1,0 +1,295 @@
+%=======================================================================
+%  parts/02_novelty.tex - PHẦN 2: Đóng góp của SymCode
+%  Nguồn: Bagheri Nezhad et al. (2026), arXiv:2510.25975v2
+%=======================================================================
+\SectionSlide{2. Đóng góp của SymCode}{Từ viết lời giải sang chạy lời giải}{%
+  \small
+  \begin{tabular}{@{}l@{\hspace{0.6em}}l@{}}
+    \textbf{2.1} & \textbf{Reasoning-as-Code}\\
+    \textbf{2.2} & \textbf{Problem Scaffolding}\\
+    \textbf{2.3} & \textbf{Assert Verification}\\
+    \textbf{2.4} & \textbf{Self-Debugging (SymCode+)}\\
+    \textbf{2.5} & \textbf{Ablation \& Tổng kết}
+  \end{tabular}}
+\section{2. Đóng góp của SymCode}
+
+% ------------------------------------------------------------------ 2.1
+\begin{frame}{2.1\quad Reasoning-as-Code}
+  \Sub{Code là chính lời giải, không phải máy tính bỏ túi}
+  \small
+  \centering
+  \renewcommand{\arraystretch}{1.45}
+  \FitTable{%
+  \begin{tabular}{@{}lllll@{}}
+    \rowcolor{HeaderBg}
+    {\color{white}\textbf{Phương pháp}} & {\color{white}\textbf{Lời giải viết bằng}} &
+    {\color{white}\textbf{Công cụ}} & {\color{white}\textbf{Tự sửa}} & {\color{white}\textbf{Kiểm chứng}}\\
+    CoT & Văn bản & Không & Không & Không\\
+    ToT & Văn bản & Không & Rẽ nhánh & Model tự bình chọn\\
+    PAL & Code & Python & Không & Chỉ kết quả\\
+    \rowcolor{GoodBg}
+    \textbf{SymCode+} & \textbf{Code} & \textbf{SymPy} & \textbf{Vòng self-debug} & \textbf{Ràng buộc và kết quả}
+  \end{tabular}}
+  \par\vspace{0.7em}\raggedright
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \textbf{PAL:} dùng code để \textbf{tính}. \quad \textbf{SymCode:} dùng code để \textbf{suy luận}.
+    \item LLM chuyển từ vai người tính sang vai \textbf{người dịch}: đề bài $\rightarrow$ script hình thức.
+  \end{itemize}
+  \Source{Rút gọn từ Table 1 · Section 2}
+  \note{PAL cũng viết code, nên đây là câu dễ bị hỏi nhất: SymCode khác gì PAL? Trả lời bằng hai cột cuối của bảng: PAL chỉ có kết quả để kiểm, không có ràng buộc và không có vòng tự sửa.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.1 ví dụ
+\begin{frame}{2.1\quad Reasoning-as-Code}
+  \Sub{Ví dụ: vì sao cần SymPy mà không dùng số thực thường?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \PanelTitle{Python số thực}\par\vspace{0.25em}
+      \Code{%
+        import math\\
+        a = math.sqrt(2)\\
+        a**2\\
+        \Cm{2.0000000000000004}\\
+        a**2 == 2\\
+        \Cm{False}\ \ \NO}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \PanelTitle{SymPy}\par\vspace{0.25em}
+      \Code{%
+        import sympy as sp\\
+        a = sp.sqrt(2)\\
+        a**2\\
+        \Cm{2}\\
+        a**2 == 2\\
+        \Cm{True}\ \ \OK}
+    \end{column}
+  \end{columns}
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item Số thực bị làm tròn, sai số \textbf{cộng dồn} qua nhiều bước.
+    \item SymPy giữ $\sqrt{2}$ đúng là $\sqrt{2}$ $\rightarrow$ bước kiểm tra bằng \texttt{==} mới đáng tin.
+  \end{itemize}
+  \Source{Ý từ Section 3.1 (Symbolic Formulation) · ví dụ của nhóm, đã chạy}
+  \note{Hỏi cả lớp trước: căn 2 bình phương có bằng 2 không? Với Python thường thì không. Đây là lý do SymCode bắt buộc import SymPy ngay dòng đầu.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.2
+\begin{frame}{2.2\quad Problem Scaffolding}
+  \begin{beamercolorbox}[wd=\linewidth,sep=0.55em]{block body}
+    \small\textbf{Mục tiêu:} Buộc model ghi điều kiện của đề vào biến \textbf{trước khi giải}, để không
+    sinh ra nghiệm sai miền.
+  \end{beamercolorbox}
+  \vspace{0.5em}
+  \textbf{Ví dụ:} Tìm số nguyên dương $x$ thỏa $x^2 = 4$.
+  \vspace{0.35em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      \PanelTitle{Không khai báo điều kiện}\par\vspace{0.25em}
+      \Code{%
+        x = sp.symbols('x')\\
+        \mbox{}\\
+        sp.solve(x**2 - 4, x)\\
+        \Cm{[-2, 2]}\ \ \NO}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \PanelTitle{Có khai báo điều kiện}\par\vspace{0.25em}
+      \Code{%
+        x = sp.symbols('x', positive=True,\\
+        \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ integer=True)\\
+        sp.solve(x**2 - 4, x)\\
+        \Cm{[2]}\ \ \OK}
+    \end{column}
+  \end{columns}
+  \Takeaway{Không gian tìm nghiệm nhỏ lại ngay từ đầu, không phải đợi đến cuối mới lọc.}
+  \Source{Section 3.1 (Problem Scaffolding) · ví dụ của nhóm, đã chạy}
+  \note{Cùng một phương trình, chỉ khác dòng khai báo biến. Bên phải SymPy tự bỏ nghiệm âm.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.3
+\begin{frame}{2.3\quad Assert Verification}
+  \begin{beamercolorbox}[wd=\linewidth,sep=0.55em]{block body}
+    \small\textbf{Mục tiêu:} Biến câu ``em đã kiểm tra lại'' thành một lệnh \textbf{chạy thật}: sai thì
+    script dừng và báo lỗi.
+  \end{beamercolorbox}
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item \textbf{Kiểm tra nghiệm:} thế nghiệm vào phương trình gốc.
+    \item \textbf{Kiểm tra miền:} độ dài phải dương, số đếm phải nguyên, ...
+    \item \textbf{Assert sai} $\rightarrow$ \texttt{AssertionError} $\rightarrow$ không in đáp án sai, đồng thời
+          kích hoạt vòng lặp của SymCode+.
+    \item \textbf{Điểm yếu:} assert cũng do LLM viết. Assert yếu thì đáp án sai vẫn lọt.
+  \end{itemize}
+  \Takeaway{Chạy không lỗi \textbf{chưa chắc} là đáp án đúng.}
+  \Source{Section 3.1 (Verification and Filtering)}
+  \note{Hai ý: assert tạo ra tín hiệu sai rõ ràng, thứ mà văn bản không có. Nhưng assert do chính model viết nên không phải bảo đảm tuyệt đối. Slide sau cho cả lớp thử.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.3 bài tập
+\begin{frame}{2.3\quad Assert Verification}
+  \Sub{Bài tập thực hành: assert nào bắt được lỗi?}
+  \textbf{Đề:} Tìm số nguyên dương $x$ thỏa $x^2 - x - 6 = 0$. \quad Model trả về \texttt{sol = -2}.
+  \vspace{0.5em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \Code{%
+        sol = sp.Integer(-2)\\[0.35em]
+        \Cm{Assert 1}\\
+        assert sol**2 - sol - 6 == 0\\[0.35em]
+        \Cm{Assert 2}\\
+        assert sol.is\_integer\\[0.35em]
+        \Cm{Assert 3}\\
+        assert sol > 0}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{enumerate}\setlength{\itemsep}{0.7em}
+        \item Assert nào báo lỗi, assert nào cho qua?
+        \item Nếu model \textbf{quên} viết Assert 3 thì chuyện gì xảy ra?
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \Source{Bài tập do nhóm soạn, minh họa giới hạn nêu ở Section 3.1}
+  \note{Cho lớp khoảng 30 giây. Gợi ý: thử thế -2 vào phương trình trước.}
+\end{frame}
+
+\begin{frame}{2.3\quad Assert Verification}
+  \Dense
+  \Sub{Lời giải: assert nào bắt được lỗi?}
+  \small
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item \textbf{Kiểm tra từng assert với \texttt{sol = -2}:}
+      \par\vspace{0.3em}
+      \renewcommand{\arraystretch}{1.35}
+      \begin{tabular}{@{}lll@{}}
+        \rowcolor{HeaderBg}
+        {\color{white}\textbf{Assert}} & {\color{white}\textbf{Tính ra}} & {\color{white}\textbf{Kết quả}}\\
+        1. Thỏa phương trình & $(-2)^2 - (-2) - 6 = 0$ & Cho qua\\
+        2. Là số nguyên & $-2 \in \mathbb{Z}$ & Cho qua\\
+        \rowcolor{BadBg}
+        \textbf{3. Là số dương} & $-2 > 0$ là sai & {\color{FailTxt}\textbf{\texttt{AssertionError}}}
+      \end{tabular}
+    \item \textbf{Quên Assert 3:} script chạy hết, in \texttt{\textbackslash boxed\{-2\}} và \textbf{không có lỗi nào}
+          $\rightarrow$ SymCode+ cũng không được kích hoạt, đáp án sai lọt ra ngoài.
+  \end{enumerate}
+  \Takeaway{Scaffolding (2.2) bổ sung cho assert (2.3): khai báo \texttt{positive=True} từ đầu thì nghiệm $-2$ không xuất hiện.}
+  \Source{Bài tập do nhóm soạn, đã chạy}
+  \note{Chốt ý: assert chỉ tốt bằng người viết ra nó. Đây cũng là lý do nhóm vẫn thấy các bài chạy sạch nhưng sai ở phần reproduce.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.4
+\begin{frame}{2.4\quad Self-Debugging (SymCode+)}
+  \begin{beamercolorbox}[wd=\linewidth,sep=0.55em]{block body}
+    \small\textbf{Mục tiêu:} Sửa lỗi có chủ đích dựa trên \textbf{thông báo lỗi thật} của Python, thay vì
+    bảo model ``hãy nghĩ lại''.
+  \end{beamercolorbox}
+  \vspace{0.5em}
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+    node distance=0.45cm]
+    \node[stepbox=StepABd, fill=StepABg] (s1) {\textbf{\footnotesize 1. Bắt lỗi}\\[0.4em]
+      Lỗi chương trình (\texttt{TypeError}, ...) hoặc \texttt{AssertionError}};
+    \node[stepbox=StepBBd, fill=StepBBg, right=of s1] (s2) {\textbf{\footnotesize 2. Gửi lại}\\[0.4em]
+      Nối thông báo lỗi và traceback vào lịch sử prompt};
+    \node[stepbox=StepCBd, fill=StepCBg, right=of s2] (s3) {\textbf{\footnotesize 3. LLM sửa code}\\[0.4em]
+      ``Debug the following code based on the provided error message''};
+    \node[stepbox=StepDBd, fill=StepDBg, right=of s3] (s4) {\textbf{\footnotesize 4. Chạy lại}\\[0.4em]
+      Chạy script mới trong sandbox};
+    \node[branchbox=FailBd, fill=BadBg, above right=-1.15cm and 0.55cm of s4] (fail)
+      {{\color{FailTxt}\textbf{Vẫn lỗi}}\\[0.15em]$\rightarrow$ quay lại bước 1, đến khi hết lượt};
+    \node[branchbox=PassBd, fill=GoodBg, below right=-1.15cm and 0.55cm of s4] (pass)
+      {{\color{PassTxt}\textbf{Hết lỗi}}\\[0.15em]$\rightarrow$ lấy đáp án};
+    \draw[arr] (s1) -- (s2); \draw[arr] (s2) -- (s3); \draw[arr] (s3) -- (s4);
+    \draw[arr, color=FailBd] (s4.east |- fail.west) -- (fail.west);
+    \draw[arr, color=PassBd] (s4.east |- pass.west) -- (pass.west);
+  \end{tikzpicture}}
+  \par\vspace{0.6em}\raggedright\small
+  \textbf{Giới hạn số lượt:} paper đặt 2--3 lượt, nhóm reproduce với tối đa 2 lượt.
+  \Source{Section 3.2 · phần reproduce của nhóm}
+  \note{Điểm mới so với CoT: model không tự đoán mình sai ở đâu, Python chỉ thẳng dòng lỗi.
+
+  Vòng lặp chỉ chạy khi có lỗi. Chạy sạch mà sai thì vòng lặp không biết.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.4 ví dụ
+\begin{frame}{2.4\quad Self-Debugging (SymCode+)}
+  \Dense
+  \Sub{Ví dụ: tìm $x, y$ biết $x + y = 30$ và $xy = 216$}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \PanelTitle{Lượt 1: dùng sai kiểu dữ liệu}\par\vspace{0.25em}
+      \Code[\fontsize{7.2}{9.8}\selectfont]{%
+        sols = sp.solve((eq1, eq2), (x, y))\\
+        \Cm{[(12, 18), (18, 12)]}\\
+        assert sum(sols) == 30\ \ \NO}
+      \vspace{0.4em}
+      \PanelTitle{Python báo lỗi}\par\vspace{0.25em}
+      \Code[\fontsize{7.2}{9.8}\selectfont]{%
+        {\color{BadRed}TypeError: unsupported operand\\
+        type(s) for +: 'int' and 'tuple'}}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \PanelTitle{Lượt 2: sửa theo thông báo lỗi}\par\vspace{0.25em}
+      \Code[\fontsize{7.2}{9.8}\selectfont]{%
+        sols = sp.solve((eq1, eq2), (x, y))\\
+        for a, b in sols:\\
+        \ \ \ \ assert a + b == 30\\
+        \ \ \ \ assert a * b == 216\ \ \OK}
+      \vspace{0.4em}
+      \small
+      \begin{itemize}\tightlist
+        \item Lời giải toán \textbf{đã đúng} từ lượt 1.
+        \item Sai ở chỗ cộng các cặp nghiệm như cộng số.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \Takeaway{Lỗi chuyển từ sai logic khó thấy trong văn bản sang \textbf{lỗi chương trình có địa chỉ rõ ràng}.}
+  \Source{Lượt 1: rút gọn từ Appendix C · Lượt 2: nhóm viết để minh họa, đã chạy}
+  \note{Lượt 1 là ca lỗi thật của SymCode trong Phụ lục C. Paper dừng ở traceback, phần sửa ở lượt 2 là nhóm viết thêm để minh họa vòng lặp.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.5 ablation
+\begin{frame}{2.5\quad Ablation \& Tổng kết}
+  \Sub{Bỏ dần từng thành phần: GPT-5-nano trên AIME 24+25}
+  \small\centering
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{}llcc@{}}
+    \rowcolor{HeaderBg}
+    {\color{white}\textbf{Biến thể}} & {\color{white}\textbf{Bỏ đóng góp nào}} &
+    {\color{white}\textbf{Accuracy (\%)}} & {\color{white}\textbf{Giảm thêm}}\\
+    \rowcolor{GoodBg}
+    \textbf{SymCode+} & Đầy đủ & \textbf{65.0} & --\\
+    No Self-Debug & 2.4 Self-Debugging & 61.7 & $-3.3$\\
+    No Verification & + 2.3 Assert Verification & 58.5 & $-3.2$\\
+    \rowcolor{BadBg}
+    No SymPy & + 2.1 SymPy, thay bằng Python số & 48.3 & $\mathbf{-10.2}$
+  \end{tabular}
+  \par\vspace{0.6em}\raggedright
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item Bỏ \textbf{cộng dồn}: dòng sau đã bỏ luôn các thành phần ở dòng trước.
+    \item Trong paper, \textbf{SymPy} đóng góp nhiều nhất. Problem Scaffolding không được đo riêng.
+  \end{itemize}
+  \Source{Table 4 · Section 5.6 · cột ``Giảm thêm'' do nhóm tính}
+  \note{Bảng này của paper, model GPT-5-nano. Phần sau nhóm chạy ablation với gpt-oss:20b và ra kết quả khác: self-debug mới là thành phần tạo khác biệt rõ nhất. Nên báo trước để người nghe không thấy mâu thuẫn.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2.5 tổng kết
+\begin{frame}{2.5\quad Ablation \& Tổng kết}
+  \Sub{Tổng kết (Key Takeaways)}
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item \textbf{Độ chính xác:} SymCode hơn CoT tới \textbf{13.6 điểm}, SymCode+ tới \textbf{16.8 điểm}
+          (GPT-5-nano, OlympiadBench). Bài càng khó càng lợi.
+    \item \textbf{Token:} trung bình \textbf{699} output token mỗi bài, so với 1770 (ToT) và 2991 (CoT).
+    \item \textbf{Loại lỗi:} ToT sai chủ yếu do số học (41.4\%); SymCode sai chủ yếu do hiểu sai đề (56.2\%) và dùng sai API (31.3\%).
+    \item \textbf{Giới hạn:} phụ thuộc khả năng code của LLM; yếu với bài chứng minh, quy nạp hoặc khó viết
+          thành phương trình.
+  \end{itemize}
+  \vspace{0.35em}
+  \begin{beamercolorbox}[wd=\linewidth,sep=0.55em]{block body}
+    \textbf{Tiếp theo:} Các kết quả này có lặp lại được với \texttt{gpt-oss:20b} không? $\rightarrow$
+    \textbf{Phần 3: Reproduce}.
+  \end{beamercolorbox}
+  \Source{Section 5.1--5.4, 7 · tỷ lệ lỗi: GPT-5-nano trên AIME}
+  \note{13.6 và 16.8 là so với CoT. Nếu so với baseline văn bản tốt nhất (ToT) thì mức tăng của SymCode+ trên bài này là 12 điểm: 80.0 so với 68.0.
+
+  Câu cuối dùng để chuyển sang người trình bày phần 3.}
+\end{frame}

@@ -1,0 +1,238 @@
+%=======================================================================
+%  parts/01_problem_method.tex - PHẦN 1: Bài toán & Phương pháp
+%  Nguồn: Bagheri Nezhad et al. (2026), arXiv:2510.25975v2
+%=======================================================================
+\SectionSlide{1. Bài toán \& Phương pháp}{SymCode: Verifiable Code Generation}{%
+  \small
+  \begin{tabular}{@{}l@{\hspace{0.6em}}l@{}}
+    \textbf{1.1} & \textbf{Bài toán}\\
+    \textbf{1.2} & \textbf{Hạn chế của các hướng hiện có}\\
+    \textbf{1.3} & \textbf{Pipeline SymCode}\\
+                 & {\color{white!80}1.3.1 Prompt SymCode}\\
+                 & {\color{white!80}1.3.2 Ví dụ minh họa}
+  \end{tabular}}
+\section{1. Bài toán \& Phương pháp}
+
+% ------------------------------------------------------------------ 1.1
+\begin{frame}{1.1\quad Bài toán}
+  \Sub{Suy luận toán học bằng LLM}
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item $x$: đề bài bằng ngôn ngữ tự nhiên, \; $m$: đáp án đúng.
+    \item Model $M$ được \textbf{đóng băng trọng số} $\rightarrow$ chỉ thay đổi prompt $\pi$.
+    \item Cách làm quen thuộc (CoT): model viết lời giải bằng \textbf{văn bản}, đáp án nằm ở cuối.
+    \item Đáp án đúng khi khớp hoàn toàn với $m$, không có điểm từng phần.
+  \end{itemize}
+  \vspace{0.5em}
+  \begin{beamercolorbox}[wd=\linewidth,sep=0.6em]{block body}
+    \leavevmode{\color{Accent}\textbf{Câu hỏi:}} Nếu lời giải là văn bản thì \textbf{ai kiểm tra} từng bước trung gian?\\[0.25em]
+    $\Rightarrow$ Cần một dạng lời giải mà \textbf{máy chạy được} và \textbf{báo lỗi được}.
+  \end{beamercolorbox}
+  \Source{Section 1, 4.3 · Ký hiệu $x, m, M, \pi$ do nhóm đặt để dễ trình bày}
+  \note{Bài toán: đưa đề toán vào, model trả đáp án. Trọng số giữ nguyên, mình chỉ đổi cách ra lệnh cho model.
+
+  Điểm cần nhấn: lời giải bằng văn bản không có ai chấm từng bước. Sai ở bước 2 thì bước 3, 4 vẫn viết tiếp rất trôi chảy.}
+\end{frame}
+
+% ------------------------------------------------------------------ 1.1 ví dụ
+\begin{frame}{1.1\quad Bài toán}
+  \Sub{Ví dụ: ToT lập kế hoạch đúng nhưng không thực hiện}
+  \small
+  \textbf{Đề (AIME 2024):} Đếm số hình chữ nhật nằm trong một đa giác đều 12 cạnh, mỗi cạnh của hình
+  chữ nhật nằm trên một cạnh hoặc một đường chéo của đa giác.
+  \vspace{0.5em}
+
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.5cm]
+    \node[stepbox=StepABd, text width=3.7cm, minimum height=2.1cm, fill=StepABg] (a) {\textbf{\footnotesize 1. Brainstorm}\\[0.4em]
+      Nêu 3 hướng: đối xứng, tọa độ, đếm tổ hợp};
+    \node[stepbox=StepBBd, text width=3.7cm, minimum height=2.1cm, fill=StepBBg, right=of a] (b) {\textbf{\footnotesize 2. Chọn hướng}\\[0.4em]
+      Chọn hướng đối xứng: tìm các cặp đường song song và vuông góc};
+    \node[stepbox=FailBd, text width=3.7cm, minimum height=2.1cm, fill=BadBg, right=of b] (c) {{\color{FailTxt}\textbf{\footnotesize 3. Kết luận}}\\[0.4em]
+      Không đếm. ``This is the standard conclusion'' $\rightarrow$ \textbf{12}};
+    \draw[arr] (a) -- (b); \draw[arr] (b) -- (c);
+  \end{tikzpicture}
+  \par\raggedright
+  \Takeaway{Đáp án đúng là \textbf{315}. Văn bản không có cơ chế nào buộc model làm theo chính kế hoạch của nó.}
+  \Source{Appendix C · Paper ghi đáp án là 75; đáp án chính thức của AIME 2024 là 315}
+  \note{Đây là ca lỗi thật trong Phụ lục C của paper. Model kể được 3 cách, chọn đúng cách hợp lý, rồi bỏ ngang và nói ``đây là kết luận quen thuộc''.
+
+  Lưu ý nếu bị hỏi: paper ghi đáp án đúng là 75, nhưng đáp án trong bộ AIME 2024 là 315. Nhóm đã đếm lại bằng code và cũng ra 315. Kết luận ToT sai thì không đổi.}
+\end{frame}
+
+% ------------------------------------------------------------------ 1.2
+\begin{frame}{1.2\quad Hạn chế của các hướng hiện có}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{Prompting (CoT, ToT, Decomposition):} viết từng bước, hoặc thử nhiều nhánh.\\
+          $\rightarrow$ Vẫn là văn bản: sai số học, sai logic, không có tín hiệu báo lỗi.
+    \item \textbf{Training (fine-tuning, RL như rStar-Math):} cập nhật trọng số.\\
+          $\rightarrow$ Tốn dữ liệu và compute, có thể không tổng quát sang bài mới.
+    \item \textbf{Dùng tool (PAL):} viết code để nhờ Python tính số.\\
+          $\rightarrow$ Code chỉ đóng vai \textbf{máy tính bỏ túi}: chỉ kiểm được kết quả, yếu khi đáp án
+          là biểu thức như $2\sqrt{10}$.
+  \end{itemize}
+  \Takeaway{$\rightarrow$ SymCode: không train, và dùng code làm \textbf{chính lời giải} để chạy và kiểm tra được. Đây là motivation của SymCode.}
+  \Source{Section 1, 2, 4.2 · Wei et al., 2022; Yao et al., 2023; Gao et al., 2023; Guan et al., 2025}
+  \note{Ba hướng, mỗi hướng một điểm yếu. Prompting thì rẻ nhưng không kiểm chứng được. Training thì mạnh nhưng đắt. PAL gần SymCode nhất, khác ở chỗ PAL dùng code để tính, SymCode dùng code để suy luận.}
+\end{frame}
+
+% ------------------------------------------------------------------ 1.3 pipeline
+\begin{frame}{1.3\quad Pipeline SymCode}
+  \begin{beamercolorbox}[wd=\linewidth,sep=0.5em]{block body}
+    \small\textbf{Ý tưởng:} LLM lo phần \textbf{đọc hiểu đề}, SymPy lo phần \textbf{tính chính xác},
+    Python báo \textbf{chạy được hay lỗi}.
+  \end{beamercolorbox}
+  \vspace{0.4em}
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+    node distance=0.5cm]
+    \node[stepbox=StepABd, fill=StepABg] (s1) {\textbf{\footnotesize 1. Đề bài}\\[0.4em]
+      Ghép đề $x$ vào prompt SymCode};
+    \node[stepbox=StepBBd, fill=StepBBg, right=of s1] (s2) {\textbf{\footnotesize 2. Generation}\\[0.4em]
+      LLM viết \textbf{một} script Python dùng SymPy, có comment và bước kiểm tra};
+    \node[stepbox=StepCBd, fill=StepCBg, right=of s2] (s3) {\textbf{\footnotesize 3. Execution}\\[0.4em]
+      Chạy script trong sandbox Python};
+    \node[branchbox=PassBd, fill=GoodBg, below right=-1.1cm and 0.7cm of s3] (ok)
+      {{\color{PassTxt}\textbf{Chạy hết, không lỗi}}\\[0.15em]$\rightarrow$ lấy đáp án trong \texttt{\textbackslash boxed\{\}}};
+    \node[branchbox=FailBd, fill=BadBg, above right=-1.1cm and 0.7cm of s3] (ko)
+      {{\color{FailTxt}\textbf{Có lỗi}}\\[0.15em]$\rightarrow$ lấy error traceback};
+    \draw[arr] (s1) -- (s2); \draw[arr] (s2) -- (s3);
+    \draw[arr, color=FailBd] (s3.east |- ko.west) -- (ko.west);
+    \draw[arr, color=PassBd] (s3.east |- ok.west) -- (ok.west);
+    \draw[arr, color=StepCBd, dashed] (ko.north) -- ++(0,0.42) -| (s2.north);
+    \node[text=StepCBd, font=\scriptsize, fill=white, inner sep=2pt] at ([yshift=0.42cm]s3.north |- ko.north)
+      {\textbf{SymCode+}: gửi lỗi lại cho LLM sửa};
+  \end{tikzpicture}}
+  \par\vspace{0.4em}\raggedright\small
+  \textbf{SymCode} = chạy một lượt. \quad \textbf{SymCode+} = thêm vòng lặp nét đứt.
+  \Source{Vẽ lại theo Figure 1 · Bagheri Nezhad et al., 2026}
+  \note{Đi theo mũi tên. Đề vào prompt, LLM viết một script duy nhất, Python chạy script đó. Không lỗi thì lấy đáp án. Có lỗi thì bản SymCode+ gửi traceback lại cho model sửa.
+
+  Từ slide này về sau: SymCode là một lượt, SymCode+ là có vòng sửa lỗi.}
+\end{frame}
+
+% ------------------------------------------------------------------ 1.3.1 prompt
+\begin{frame}{1.3\quad Pipeline SymCode}
+  \Sub{1.3.1 Prompt SymCode: 6 yêu cầu trong một prompt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}
+      \centering
+      \SymFig[width=\linewidth,height=0.55\textheight]{listing1_prompt.png}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.32}
+      \FitTable{%
+      \begin{tabular}{@{}cll@{}}
+        \rowcolor{HeaderBg}
+        {\color{white}\textbf{\#}} & {\color{white}\textbf{Yêu cầu}} & {\color{white}\textbf{Để làm gì}}\\
+        \textbf{1} & Import SymPy & Tính chính xác, không làm tròn\\
+        \textbf{2} & Comment từng bước giải & Người đọc theo dõi được\\
+        \textbf{3} & Khai báo biến, ràng buộc, mục tiêu & Khóa điều kiện đề bài từ đầu\\
+        \textbf{4} & Ghi rõ các bước trung gian & Không nhảy bước\\
+        \textbf{5} & Thế nghiệm lại, kiểm tra miền, lọc nghiệm & Có tín hiệu báo sai\\
+        \textbf{6} & Chỉ in đáp án trong \texttt{\textbackslash boxed\{\}} & Dễ trích và so đáp án
+      \end{tabular}}
+      \par\vspace{0.5em}
+      \begin{itemize}\tightlist
+        \item Output \textbf{chỉ là một khối code}, không có văn bản trước và sau.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \Source{Listing 1 · Section 3.1}
+  \note{Không cần đọc hết 6 dòng. Nhấn dòng 1, 3, 5 vì đây là ba ý sẽ thành ba đóng góp ở phần 2.
+
+  Chi tiết nhỏ: trong Listing 1 không có chữ ``assert''. Prompt chỉ yêu cầu thế nghiệm lại, kiểm tra miền và lọc nghiệm; phần mô tả ở Section 3.1 mới nói model phải chèn assert.}
+\end{frame}
+
+% ------------------------------------------------------------------ 1.3.2 ví dụ: đề
+\begin{frame}{1.3\quad Pipeline SymCode}
+  \Dense
+  \Sub{1.3.2 Ví dụ minh họa: từ đề bài sang hệ phương trình}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.40\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.255, font=\scriptsize]
+        \coordinate (A) at (0,0); \coordinate (B) at (4,0); \coordinate (C) at (5.5,5.809);
+        \coordinate (Q) at (4,-4); \coordinate (R) at (0,-4);
+        \coordinate (T) at (9.809,-1.5); \coordinate (S) at (11.309,4.309);
+        \fill[StepABg] (A)--(B)--(Q)--(R)--cycle; \draw[StepABd] (A)--(B)--(Q)--(R)--cycle;
+        \fill[StepABg] (B)--(C)--(S)--(T)--cycle; \draw[StepABd] (B)--(C)--(S)--(T)--cycle;
+        \draw[Navy, line width=1.1pt] (A)--(B)--(C)--cycle;
+        \draw[BadRed, line width=1.3pt, dashed] (Q)--(T);
+        \node[left] at (A) {$A$}; \node[above left=-1pt] at (B) {$B$}; \node[above] at (C) {$C$};
+        \node[below] at (Q) {$Q$}; \node[below] at (R) {$R$}; \node[right] at (S) {$S$}; \node[below right=-1pt] at (T) {$T$};
+        \node[Navy] at (1.9,3.6) {$8$}; \node[Navy, below] at (2,0) {$4$}; \node[Navy] at (5.4,2.5) {$6$};
+        \node[BadRed] at (8.6,-3.6) {$QT=?$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.57\textwidth}
+      \small
+      \textbf{Đề:} Tam giác $ABC$ có $AB=4$, $BC=6$, $AC=8$. Dựng hai hình vuông $ABQR$ và $BCST$ ra
+      phía ngoài. Tính $QT$.
+      \vspace{0.1em}
+      \begin{enumerate}\setlength{\itemsep}{0.2em}
+        \item \textbf{Đặt tọa độ:} $A=(0,0)$, $B=(4,0)$, $C=(C_x, C_y)$.
+        \item \textbf{Dịch đề thành phương trình:}\\[0.15em]
+              $C_x^2 + C_y^2 = 64$, \quad $(C_x-4)^2 + C_y^2 = 36$.
+        \item \textbf{Chọn nghiệm} có $C_y>0$, dựng $Q$ và $T$.
+        \item \textbf{Tính} $QT$ bằng công thức khoảng cách.
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \Takeaway{LLM chỉ làm việc \textbf{dịch đề}. Việc giải hệ để SymPy làm.}
+  \Source{Appendix A · output của GPT-5-nano · bài thuộc OlympiadBench (Table 2)}
+  \note{Bài này lấy từ Phụ lục A. Model không cần tìm mẹo hình học: đặt tọa độ, viết hai phương trình khoảng cách, phần còn lại giao cho SymPy.}
+\end{frame}
+
+% ------------------------------------------------------------------ 1.3.2 ví dụ: code
+\begin{frame}{1.3\quad Pipeline SymCode}
+  \Sub{1.3.2 Ví dụ minh họa: script và kết quả}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.62\textwidth}
+      \Code[\fontsize{6.8}{8.9}\selectfont]{%
+        import sympy as sp\\
+        Cx, Cy = sp.symbols('Cx Cy', real=True)\\
+        \Cm{Giải hệ khoảng cách}\\
+        sols = sp.solve((sp.Eq(Cx**2 + Cy**2, 64),\\
+        \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ sp.Eq((Cx-4)**2 + Cy**2, 36)),\\
+        \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ (Cx, Cy), dict=True)\\
+        C = [s for s in sols if s[Cy] > 0][0]\\
+        cx, cy = C[Cx], C[Cy]\\
+        \Cm{Dựng Q, T rồi tính QT}\\
+        Q = sp.Matrix([4, -4])\\
+        T = sp.Matrix([4 + cy, -(cx - 4)])\\
+        QT = sp.simplify((Q - T).norm())\\
+        \Cm{Kiểm tra lại C}\\
+        assert sp.simplify(cx**2 + cy**2 - 64) == 0\\
+        assert sp.simplify((cx-4)**2 + cy**2 - 36) == 0\\
+        print(r"\textbackslash boxed\{" + sp.latex(QT) + "\}")}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \small
+      \textbf{Kết quả chạy:}
+      \begin{itemize}\setlength{\itemsep}{0.3em}
+        \item $C = \left(\frac{11}{2},\ \frac{3\sqrt{15}}{2}\right)$
+        \item Hai \texttt{assert} đều qua \OK
+        \item $QT = \mathbf{2\sqrt{10}}$ \OK
+      \end{itemize}
+      \vspace{0.5em}
+      \textbf{So với văn bản:}
+      \vspace{0.2em}
+
+      \renewcommand{\arraystretch}{1.3}\footnotesize
+      \begin{tabular}{@{}ll@{}}
+        \hline
+        CoT & $2\sqrt{2}\sqrt{10+3\sqrt{15}}$ \NO\\
+        ToT & $12$ \NO\\
+        \rowcolor{GoodBg}\textbf{SymCode} & $\mathbf{2\sqrt{10}}$ \OK\\
+        \hline
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \Source{Rút gọn từ Appendix A, nhóm đã chạy lại · so sánh lấy từ Table 2}
+  \note{Chỉ vào ba đoạn: giải hệ, dựng điểm, kiểm tra. Đáp án giữ nguyên dạng căn, không bị làm tròn.
+
+  Script gốc trong paper dài hơn 60 dòng; bản trên slide do nhóm rút gọn, đã chạy lại và ra cùng đáp án.}
+\end{frame}

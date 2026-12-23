@@ -36,7 +36,8 @@
 \begin{column}{0.55\textwidth}
 \Sub{Độ chính xác · Reasoning HIGH}
 \vspace{0.25em}
-\small
+\small\renewcommand{\arraystretch}{1.35}
+\FitTable{%
 \begin{tabular}{lcc}
 \toprule
 \textbf{Phương pháp} & \textbf{Accuracy} & \textbf{So với CoT} \\
@@ -45,7 +46,7 @@ CoT & 66.1\% (150/227) & -- \\
 SymCode (lần đầu) & 63.9\% (145/227) & $-$2.2 pp \\
 \textbf{SymCode+} (2 lượt repair) & \Win{77.1\% (175/227)} & \Win{+11.0 pp} \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{column}
 \begin{column}{0.41\textwidth}
 \Sub{Nút thắt còn lại}
@@ -69,10 +70,10 @@ SymCode (lần đầu) & 63.9\% (145/227) & $-$2.2 pp \\
 
 % Slide 5.1: Proposed Method SymPlanner & PlanOnly
 \begin{frame}{Đề xuất: SymPlanner và ablation PlanOnly}
-\vspace{0.3em}
+\Dense
 \begin{center}
 \begin{tikzpicture}[
-  scale=0.94, transform shape,
+  scale=0.86, transform shape,
   node distance=0.45cm and 0.45cm,
   box/.style={rectangle, rounded corners=4pt, minimum height=0.82cm, inner xsep=0.35cm,
               font=\MediumFont\fontsize{9}{11}\selectfont, align=center},
@@ -85,29 +86,29 @@ SymCode (lần đầu) & 63.9\% (145/227) & $-$2.2 pp \\
   % Row 1: SymCode+
   \node[lbl] at (-0.2, 2.1) {SymCode+};
   \node[base] (s1) at (1.5, 2.1) {Đề bài};
-  \node[base, minimum width=3.8cm] (s2) at (6.0, 2.1) {Sinh code SymPy + Repair ($\le 2$)};
-  \node[base] (s3) at (10.3, 2.1) {Đáp án};
+  \node[base, minimum width=3.8cm] (s2) at (6.4, 2.1) {Sinh code SymPy + Repair ($\le 2$)};
+  \node[base] (s3) at (11.3, 2.1) {Đáp án};
   \draw[arr] (s1) -- (s2); \draw[arr] (s2) -- (s3);
 
   % Row 2: PlanOnly
   \node[lbl] at (-0.2, 1.05) {PlanOnly};
   \node[base] (p1) at (1.5, 1.05) {Đề bài};
-  \node[new, minimum width=1.9cm] (p2) at (4.1, 1.05) {Plan};
-  \node[base, minimum width=3.3cm] (p3) at (7.4, 1.05) {Code + Repair ($\le 2$)};
-  \node[base] (p4) at (10.3, 1.05) {Đáp án};
+  \node[new, minimum width=1.9cm] (p2) at (4.4, 1.05) {Plan};
+  \node[base, minimum width=3.3cm] (p3) at (8.4, 1.05) {Code + Repair ($\le 2$)};
+  \node[base] (p4) at (11.3, 1.05) {Đáp án};
   \draw[arr] (p1) -- (p2); \draw[arr] (p2) -- (p3); \draw[arr] (p3) -- (p4);
 
   % Row 3: SymPlanner
   \node[lbl, text=Accent] at (-0.2, 0) {SymPlanner};
   \node[base] (m1) at (1.5, 0) {Đề bài};
-  \node[main, minimum width=1.7cm] (m2) at (3.65, 0) {Extract};
-  \node[new, minimum width=1.55cm] (m3) at (5.65, 0) {Plan};
-  \node[base, minimum width=2.55cm] (m4) at (8.15, 0) {Code + Repair ($\le 2$)};
-  \node[base] (m5) at (10.3, 0) {Đáp án};
+  \node[main, minimum width=1.7cm] (m2) at (3.75, 0) {Extract};
+  \node[new, minimum width=1.5cm] (m3) at (5.75, 0) {Plan};
+  \node[base, minimum width=2.9cm, inner xsep=0.12cm] (m4) at (8.55, 0) {Code + Repair ($\le 2$)};
+  \node[base] (m5) at (11.3, 0) {Đáp án};
   \draw[arr] (m1) -- (m2); \draw[arr] (m2) -- (m3); \draw[arr] (m3) -- (m4); \draw[arr] (m4) -- (m5);
 \end{tikzpicture}
 \end{center}
-\vspace{0.3em}
+\vspace{-0.3em}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.48\textwidth}
 \Sub{Extract (chuẩn hóa dữ kiện)}
@@ -128,9 +129,11 @@ SymCode (lần đầu) & 63.9\% (145/227) & $-$2.2 pp \\
 
 % Slide 5.2: New method on SciBench hard subset
 \begin{frame}{Kết quả trên dataset mới: 47 câu SciBench khó nhất}
+\Dense
 \centering
 \footnotesize
 \setlength{\tabcolsep}{5pt}
+\FitTable{%
 \begin{tabular}{lccccc}
 \toprule
 \textbf{Phương pháp} & \textbf{Accuracy} & \textbf{1st attempt} & \textbf{Debug} & \textbf{Truncated @32k} & \textbf{Exec OK} \\
@@ -142,7 +145,7 @@ SymCode+ & 0.0\% (0/47) & -- & 42.6\% & 27.7\% & 85.1\% \\
 PlanOnly & 10.6\% (5/47) & 1/47 & 40.4\% & 36.2\% & 89.4\% \\
 \textbf{SymPlanner} & \Win{17.0\% (8/47)} & \Win{6/47} & \Win{23.4\%} & \Win{19.1\%} & \Win{93.6\%} \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \vspace{0.35em}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.48\textwidth}
@@ -164,9 +167,11 @@ PlanOnly & 10.6\% (5/47) & 1/47 & 40.4\% & 36.2\% & 89.4\% \\
 
 % Slide 5.3: New method on old math datasets
 \begin{frame}{Kiểm chứng chéo trên dataset cũ (Toán)}
+\Dense
 \centering
 \footnotesize
 \setlength{\tabcolsep}{5pt}
+\FitTable{%
 \begin{tabular}{lccccc}
 \toprule
 \textbf{Dataset} & \textbf{CoT} & \textbf{Decomp.} & \textbf{SymCode+} & \textbf{PlanOnly} & \textbf{SymPlanner} \\
@@ -174,7 +179,7 @@ PlanOnly & 10.6\% (5/47) & 1/47 & 40.4\% & 36.2\% & 89.4\% \\
 AIME 24+25 ($n=60$) & 65.0\% & 70.0\% & \Win{81.7\% (49/60)} & 80.0\% (48/60) & \Win{81.7\% (49/60)} \\
 MATH-500 ($n=38/60$)$^*$ & 96.7\%$^*$ & \Win{98.3\%}$^*$ & 96.7\%$^*$ & 92.1\% (35/38) & 94.7\% (36/38) \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \vspace{0.35em}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.48\textwidth}
@@ -206,6 +211,7 @@ MATH-500 ($n=38/60$)$^*$ & 96.7\%$^*$ & \Win{98.3\%}$^*$ & 96.7\%$^*$ & 92.1\% (
 
 % Slide 6.1: Why SciBench & stability of SymCode+
 \begin{frame}{Tại sao chọn SciBench \& tính ổn định của SymCode+}
+\Dense
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.47\textwidth}
 \Sub{1. Tại sao chọn SciBench Physics?}
@@ -219,6 +225,7 @@ MATH-500 ($n=38/60$)$^*$ & 96.7\%$^*$ & \Win{98.3\%}$^*$ & 96.7\%$^*$ & 92.1\% (
 \Sub{2. Kết quả ổn định $\rightarrow$ SymCode+ hiệu quả}
 \vspace{0.2em}
 \small
+\FitTable{%
 \begin{tabular}{lccc}
 \toprule
 \textbf{Dataset} & \textbf{CoT} & \textbf{SymCode+} & \textbf{$\Delta$ (pp)} \\
@@ -228,7 +235,7 @@ OB-200 (200) & 71.5\% & \Win{77.0\%} & \Win{+5.5} \\
 SciBench (227) & 66.1\% & \Win{77.1\%} & \Win{+11.0} \\
 MATH-500 (500) & 94.2\% & \Win{95.8\%} & +1.6 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{column}
 \end{columns}
 \Takeaway{SymCode+ vượt CoT ổn định trên cả 4 benchmark (Toán khó lẫn Vật lý) nhờ execution feedback + repair loop.}
@@ -237,11 +244,13 @@ MATH-500 (500) & 94.2\% & \Win{95.8\%} & +1.6 \\
 
 % Slide 6.2: Self-debug & ablation
 \begin{frame}{Ablation AIME: self-debug là nhân tố quyết định}
+\Dense
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.48\textwidth}
 \Sub{Accuracy HIGH · AIME 24+25}
 \centering
 \small
+\FitTable{%
 \begin{tabular}{lc}
 \toprule
 \textbf{Biến thể} & \textbf{Acc.} \\
@@ -251,7 +260,7 @@ Một lượt (SymCode) & 66.7\% \\
 Không verification & 71.7\% \\
 Không SymPy & 65.0\% \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{column}
 \begin{column}{0.48\textwidth}
 \Sub{So sánh theo từng bài (McNemar)}
@@ -270,6 +279,7 @@ Không SymPy & 65.0\% \\
 
 % Slide 6.3: Why propose SymPlanner & meaning of results
 \begin{frame}{Tại sao đề xuất SymPlanner \& ý nghĩa kết quả}
+\Dense
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.47\textwidth}
 \Sub{3. Lý do đề xuất SymPlanner}
@@ -293,6 +303,7 @@ Không SymPy & 65.0\% \\
 
 % Slide 6.4: Limitations & future work
 \begin{frame}{Hạn chế \& hướng phát triển}
+\Dense
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.48\textwidth}
 \Sub{Hạn chế hiện tại}
@@ -318,7 +329,7 @@ Không SymPy & 65.0\% \\
 
 % References
 \begin{frame}{Tài liệu tham khảo}
-\small
+\Dense
 \begin{enumerate}\tightlist
   \item S. Bagheri Nezhad, Y. Li, and A. Agrawal. 2026. \textit{SymCode: A Neurosymbolic Approach to Mathematical Reasoning via Verifiable Code Generation}. Findings of EACL 2026, pp. 1489--1503.\\
   \href{https://aclanthology.org/2026.findings-eacl.76/}{ACL Anthology: 2026.findings-eacl.76}

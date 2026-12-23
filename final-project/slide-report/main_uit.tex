@@ -12,6 +12,7 @@
 \usepackage{array}
 \usepackage{booktabs}
 \usepackage{pifont}
+\usepackage{adjustbox}
 \usepackage{ragged2e}
 \usepackage{graphicx}
 \usepackage{tikz}
@@ -31,6 +32,9 @@
 \newfontfamily\MediumFont{BeVietnamPro-Medium}[Path=fonts/, Extension=.ttf]
 \newfontfamily\HeavyFont{BeVietnamPro-Bold}[Path=fonts/, Extension=.ttf]
 \newfontfamily\BlackFont{BeVietnamPro-ExtraBold}[Path=fonts/, Extension=.ttf]
+\setmonofont{JetBrainsMono}[
+  Path=fonts/, Extension=.ttf, Scale=0.88, RawFeature={-calt,-liga},
+  UprightFont=*-Regular, BoldFont=*-Bold]
 \newcommand{\Track}[1]{\addfontfeatures{LetterSpace=8}#1}
 
 % ---------------------------- Colours ----------------------------------
@@ -53,6 +57,17 @@
 \colorlet{AmberSoft}{AccentSoft}
 \definecolor{Panel}{HTML}{F2F5FB}
 \definecolor{PaperGreen}{HTML}{14855A}
+\definecolor{BadRed}{HTML}{B3261E}
+\definecolor{GoodBg}{HTML}{DCFCE7}
+\definecolor{BadBg}{HTML}{FEE2E2}
+% các bước trong sơ đồ pipeline + header bảng (cùng bảng màu với deck Prompting & PEFT)
+\definecolor{StepABg}{HTML}{EFF6FF} \definecolor{StepABd}{HTML}{3B82F6}
+\definecolor{StepBBg}{HTML}{EEF2FF} \definecolor{StepBBd}{HTML}{6366F1}
+\definecolor{StepCBg}{HTML}{FAF5FF} \definecolor{StepCBd}{HTML}{9333EA}
+\definecolor{StepDBg}{HTML}{FFFBEB} \definecolor{StepDBd}{HTML}{F59E0B}
+\definecolor{PassBd}{HTML}{16A34A}  \definecolor{PassTxt}{HTML}{166534}
+\definecolor{FailBd}{HTML}{DC2626}  \definecolor{FailTxt}{HTML}{991B1B}
+\definecolor{HeaderBg}{HTML}{1E293B}
 
 \setbeamercolor{normal text}{fg=Ink}
 \setbeamercolor{structure}{fg=Accent}
@@ -139,7 +154,7 @@
   \Stripes{StripeBlue}
   \Logo
   \node[anchor=south west, text=FootGrey, font=\LightFont\fontsize{5.5}{6}\selectfont]
-    at (0.85,0.12) {Final Project CS222 – SymCode – Group 5 \quad·\quad \insertframenumber\,/\,\inserttotalframenumber};}
+    at (0.85,0.12) {CS222 – SymCode – Group 5 \quad·\quad \insertframenumber\,/\,\inserttotalframenumber};}
 
 \expandafter\def\csname bg@title\endcsname{%
   \shade[left color=LineBlue!35, right color=LineBlue] (7.2,9) -- (16,9) -- (16,8.8) -- (7.4,8.8) -- cycle;
@@ -183,7 +198,7 @@
   \fi
   \par\nointerlineskip\vspace{0.14cm}%
   \noindent{\color{Accent}\rule{0.9cm}{1.6pt}}{\color{Rule}\rule[0.2pt]{\dimexpr\linewidth-2.2cm\relax}{0.6pt}}%
-  \par\nointerlineskip\vspace{-0.3cm}}
+  \par\nointerlineskip\vspace{0.12cm}}
 \setbeamertemplate{footline}{}
 
 % ---------------------------- Helpers ----------------------------------
@@ -195,23 +210,51 @@
 \newcommand{\Sub}[1]{{\HeavyFont\color{Accent}#1}\par\vspace{0.2em}}
 \newcommand{\Source}[1]{%
   \begin{tikzpicture}[remember picture, overlay, shift={(current page.south west)}]
-    \node[anchor=south east, align=right, text width=8.5cm, text=Muted,
+    \node[anchor=south east, align=right, text=Muted,
           font=\LightFont\fontsize{5.5}{6.5}\selectfont]
-      at (14.4,0.14) {#1};
+      at (14.4,0.12) {\adjustbox{max width=8.9cm}{#1}};
   \end{tikzpicture}}
 
 \newcommand{\Takeaway}[1]{%
   \par\vspace{0.45em}\noindent
   \begin{tikzpicture}
     \node[fill=AccentSoft, rounded corners=4pt, inner xsep=0.35cm, inner ysep=0.2cm,
-          text width=\linewidth-0.7cm, align=left, font=\MediumFont\fontsize{9.4}{12.5}\selectfont] (c) {#1};
+          text width=\linewidth-0.7cm, align=left, font=\MediumFont\TakeSize] (c) {#1};
     \fill[Accent, rounded corners=1pt] (c.north west) rectangle ([xshift=3pt]c.south west);
   \end{tikzpicture}}
 
+% Dùng đầu frame có nhiều chữ: hạ cỡ chữ một nấc để không tràn xuống footer
+\newcommand{\TakeSize}{\fontsize{9.4}{12.5}\selectfont}
+\newcommand{\Dense}{%
+  \setbeamerfont{itemize/enumerate body}{size=\fontsize{8.8}{11.6}}%
+  \setbeamerfont{itemize/enumerate subbody}{size=\fontsize{8.4}{11}}%
+  \renewcommand{\TakeSize}{\fontsize{8.6}{11.2}\selectfont}%
+  \fontsize{8.8}{11.6}\selectfont}
 \newcommand{\Best}[1]{\textbf{#1}}
 \newcommand{\Win}[1]{{\color{PaperGreen}\textbf{#1}}}
 \newcommand{\Dim}[1]{{\color{Muted}#1}}
 \newcommand{\PanelTitle}[1]{{\HeavyFont\fontsize{9.5}{12}\selectfont\color{Navy}#1}}
+
+% Khối code: nền Panel, chữ mono, thanh nhấn bên trái
+\newcommand{\Code}[2][\fontsize{8.4}{12}\selectfont]{%
+  \par\noindent
+  \begin{tikzpicture}
+    \node[fill=Panel, rounded corners=4pt, inner xsep=0.35cm, inner ysep=0.22cm,
+          text width=\linewidth-0.7cm, align=left, font=\ttfamily#1] (c) {#2};
+    \fill[Accent, rounded corners=1pt] (c.north west) rectangle ([xshift=2pt]c.south west);
+  \end{tikzpicture}\par}
+\newcommand{\Cm}[1]{{\color{PaperGreen}\# #1}}          % comment trong code
+\newcommand{\OK}{{\color{PaperGreen}\ding{51}}}
+\newcommand{\NO}{{\color{BadRed}\ding{55}}}
+\newcommand{\FitTable}[1]{\adjustbox{max width=\linewidth}{#1}} % thu bảng nếu rộng hơn cột
+
+% Khối trong sơ đồ pipeline. Khai báo ở preamble vì beamer không nhận #1 trong thân frame.
+\tikzset{
+  stepbox/.style={rectangle, rounded corners=4pt, draw=#1, line width=1pt, text width=2.5cm,
+    minimum height=2.5cm, align=center, font=\scriptsize, inner sep=4pt},
+  branchbox/.style={rectangle, rounded corners=4pt, draw=#1, line width=1pt, text width=2.9cm,
+    minimum height=1.1cm, align=center, font=\scriptsize, inner sep=4pt},
+  arr/.style={-{Stealth[length=2.2mm]}, line width=1pt, color=black!75}}
 
 % Section divider: \SectionSlide{N. Title}{tagline}{agenda}
 \makeatletter
@@ -268,8 +311,8 @@
       at (8,4.90) {Suy luận toán học bằng mã có thể kiểm chứng};
     \shade[left color=Accent, right color=LineBlue] (7.1,4.25) rectangle (8.9,4.30);
 
-    \node[anchor=north east, align=right, text width=4.4cm] at (5.45,3.50)
-      {\Label{Bài báo gốc}\\[0.35em]{\HeavyFont\fontsize{9.4}{11.5}\selectfont\color{Navy} Bagheri Nezhad et al. (2026)}\\[0.15em]{\scriptsize\color{Muted} EACL 2026\\arXiv:2510.25975v2}};
+    \node[anchor=north east, align=right] at (5.45,3.50)
+      {\Label{Bài báo gốc}\\[0.35em]{\HeavyFont\fontsize{9.4}{13}\selectfont\color{Navy} Bagheri Nezhad et al. (2026)}\\[0.15em]{\scriptsize\color{Muted} Findings of EACL 2026}\\{\scriptsize\color{Muted} arXiv:2510.25975v2}};
     \draw[Rule, line width=0.8pt] (5.9,3.55) -- (5.9,2.45);
     \node[anchor=north west, align=left] at (6.35,3.50)
       {\Label{Người trình bày}\\[0.35em]{\HeavyFont\fontsize{10.5}{13}\selectfont\color{Ink} Bùi Huỳnh Tây - Lê Thiên Quân - Đoàn Hồng Bảo}\\[0.15em]{\scriptsize\color{Muted} Nhóm 5 - Khoa học Máy tính — UIT}};
@@ -280,21 +323,33 @@
 {\def\BgMode{agenda}
 \begin{frame}[plain]
   \begin{tikzpicture}[remember picture, overlay, shift={(current page.south west)}]
-    \node[anchor=west, text=Navy, font=\BlackFont\fontsize{24}{28}\selectfont, text width=11.5cm]
-      at (2.15,6.65) {Nội dung trình bày};
-    \node[anchor=west, text=Ink, font=\MediumFont\fontsize{11}{15}\selectfont, text width=11.2cm, align=left]
-      at (2.15,4.35) {%
-        {\HeavyFont\color{Accent}01.}\enspace \textbf{Bài toán \& phương pháp}\\[0.45em]
-        {\HeavyFont\color{Accent}02.}\enspace \textbf{Đóng góp của SymCode}\\[0.45em]
-        {\HeavyFont\color{Accent}03.}\enspace \textbf{Thiết lập \& kết quả reproduce}\\[0.45em]
-        {\HeavyFont\color{Accent}04.}\enspace \textbf{Mở rộng thực nghiệm (dataset mới)}\\[0.45em]
-        {\HeavyFont\color{Accent}05.}\enspace \textbf{Phương pháp cải tiến (dataset cũ \& mới)}\\[0.45em]
-        {\HeavyFont\color{Accent}06.}\enspace \textbf{Phân tích kết quả}};
+    \node[text=Navy, font=\HeavyFont\fontsize{22}{26}\selectfont] at (8,7.95) {Nội dung trình bày};
+    \shade[left color=Accent, right color=LineBlue] (7.45,7.38) rectangle (8.55,7.43);
+    \foreach \t/\tag [count=\k] in {
+        Bài toán \& phương pháp/EACL 2026,
+        Đóng góp của SymCode/4 thành phần,
+        Reproduce thực nghiệm/gpt-oss:20b,
+        Mở rộng thực nghiệm/SciBench,
+        Phương pháp cải tiến/SymPlanner,
+        Phân tích kết quả/} {
+      \pgfmathsetmacro{\y}{6.55-0.92*(\k-1)}
+      \fill[white, opacity=0.92, rounded corners=6pt] (3.3,\y-0.36) rectangle (12.7,\y+0.36);
+      \draw[Rule, rounded corners=6pt] (3.3,\y-0.36) rectangle (12.7,\y+0.36);
+      \fill[Accent] (3.8,\y) circle (0.24);
+      \node[text=white, font=\HeavyFont\fontsize{10}{10}\selectfont] at (3.8,\y) {\k};
+      \node[anchor=west, text=Ink, font=\MediumFont\fontsize{11}{14}\selectfont] at (4.3,\y) {\t};
+      \ifx\tag\empty\else
+        \node[anchor=east, fill=AccentSoft, text=Accent, rounded corners=6pt, inner xsep=0.22cm,
+              inner ysep=0.09cm, font=\MediumFont\fontsize{7.5}{9}\selectfont] at (12.45,\y) {\tag};
+      \fi
+    }
   \end{tikzpicture}
   \note{Giới thiệu bố cục 6 phần của bài thuyết trình về SymCode.}
 \end{frame}}
 
-\input{parts/01_symcode}
+\input{parts/01_problem_method}
+\input{parts/02_novelty}
+\input{parts/03_reproduce}
 \input{parts/456_symcode}
 
 \end{document}
