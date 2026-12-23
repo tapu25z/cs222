@@ -11,12 +11,12 @@
     }
   },
   {
-    "dataset": "math500",
-    "id": "test/precalculus/398.json",
-    "title": "Phép đối xứng vector",
+    "dataset": "olympiadbench200",
+    "id": "2435",
+    "title": "Phương trình sin",
     "past": {
       "CoT": false,
-      "Decomposition": false,
+      "Decomposition": true,
       "SymCode": false,
       "SymCode+": true
     }

@@ -21,7 +21,7 @@ const clock = (s) => s < 60 ? `${s.toFixed(1)}s` : `${Math.floor(s / 60)}m${Stri
 
 function addFrame(node) {
   node.insertAdjacentHTML("beforeend",
-    '<svg class="frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 4 C30 1 70 3 99 2 C98 35 100 66 98.5 98 C65 96 34 99.5 1.5 97 C2.5 65 .5 34 2 1"/></svg>');
+    '<svg class="frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 4 C30 1 70 3 99 2 C98 35 100 66 98.5 98 C65 96 34 99.5 1.5 97 C2.5 65 .5 34 2 1"/></svg>');
 }
 
 /* ---------- Markdown + LaTeX ---------- */
@@ -50,7 +50,7 @@ function renderInto(node, text) {
 function answerNode(answer) {
   const node = el("div", "ans");
   const tex = String(answer).trim().replace(/^\$+|\$+$/g, "");
-  if (!/\*|(^|[^\\a-z])(sqrt|pi)\b/.test(tex)) {
+  if (!/\*|(^|[^\\a-zA-Z])([A-Za-z]{2,}\(|pi\b)/.test(tex)) {
     try {
       node.innerHTML = katex.renderToString(tex, { throwOnError: true });
       return node;
@@ -202,8 +202,11 @@ class Lane {
     const bare = (s.kind === "code" || s.kind === "debug") && s.raw.length > 20 && !s.raw.includes("```");
     const old = s.out.querySelector("pre");
     const inner = old && [old.scrollTop, old.scrollHeight - old.scrollTop - old.clientHeight < 60];
+    // Hold back a display formula until its closing \] has arrived.
+    const open = s.raw.lastIndexOf("\\[");
+    const cut = s.root.classList.contains("live") && s.kind !== "code" && s.kind !== "debug" && open > s.raw.lastIndexOf("\\]");
     this.grow(this.feed, () => {
-      renderInto(s.out, bare ? "```python\n" + s.raw + "\n```" : s.raw);
+      renderInto(s.out, bare ? "```python\n" + s.raw + "\n```" : cut ? s.raw.slice(0, open) : s.raw);
       const pre = s.out.querySelector("pre");
       if (inner && pre) pre.scrollTop = inner[1] ? pre.scrollHeight : inner[0];
     });
