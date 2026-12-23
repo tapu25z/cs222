@@ -17,6 +17,9 @@ Verifiable Code Generation" (arXiv:2510.25975).
   (first attempt) and SymCode+ (after up to `--max-retries` debug turns).
 - `summarize_results.py <jsonl...>` prints accuracy tables and the comparison
   with the paper's Table 3.
+- `web/`: SymCode Lab demo (`./deploy` at the repo root, key in the root `.env`).
+  `web/server.py` calls the `run_*` functions of `run_ollama_benchmark.py` with a
+  streaming runner, so prompts and pipelines are changed there, not in the web code.
 
 ## Rules
 
